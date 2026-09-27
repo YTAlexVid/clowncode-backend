@@ -101,4 +101,4 @@ pytest tests/ -v
 
 - Репозиторий backend: https://github.com/YTAlexVid/clowncode-backend
 - Репозиторий frontend: https://github.com/YTAlexVid/clowncode-frontend
-- Jira: https://clowncode.atlassian.net
+- Jira: https://clowncodeproject.atlassian.net
