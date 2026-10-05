@@ -1,0 +1,36 @@
+from abc import ABC, abstractmethod
+from typing import List, Optional
+
+from models.user import User
+
+
+class IUserRepository(ABC):
+    """Интерфейс доступа к данным пользователей.
+
+    Сервисный слой зависит только от этого интерфейса, а не от SQLAlchemy,
+    поэтому реализацию хранилища можно заменить (например, на заглушку в тестах).
+    """
+
+    @abstractmethod
+    def get_by_id(self, user_id: int) -> Optional[User]:
+        ...
+
+    @abstractmethod
+    def get_by_email_or_username(self, email: str, username: str) -> Optional[User]:
+        ...
+
+    @abstractmethod
+    def list(self, skip: int = 0, limit: int = 100) -> List[User]:
+        ...
+
+    @abstractmethod
+    def add(self, user: User) -> User:
+        ...
+
+    @abstractmethod
+    def update(self, user: User) -> User:
+        ...
+
+    @abstractmethod
+    def delete(self, user: User) -> None:
+        ...

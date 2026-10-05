@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from database import Base, engine
-from routers import users
+import models  # noqa: F401 — регистрирует все ORM-модели в Base.metadata
+from routers import auth, submissions, tasks, users
 import logging_config  # noqa: F401 — initializes loguru handlers
 
 # Create tables
@@ -13,6 +14,9 @@ app = FastAPI(
 )
 
 app.include_router(users.router)
+app.include_router(auth.router)
+app.include_router(tasks.router)
+app.include_router(submissions.router)
 
 
 @app.get("/")
