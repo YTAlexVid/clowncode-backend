@@ -18,6 +18,12 @@ class FakeUserRepository(IUserRepository):
     def get_by_id(self, user_id: int) -> Optional[User]:
         return self.items.get(user_id)
 
+    def get_by_email(self, email: str) -> Optional[User]:
+        for u in self.items.values():
+            if u.email == email:
+                return u
+        return None
+
     def get_by_email_or_username(self, email: str, username: str) -> Optional[User]:
         for u in self.items.values():
             if u.email == email or u.username == username:

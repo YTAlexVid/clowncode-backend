@@ -16,6 +16,10 @@ class IUserRepository(ABC):
         ...
 
     @abstractmethod
+    def get_by_email(self, email: str) -> Optional[User]:
+        ...
+
+    @abstractmethod
     def get_by_email_or_username(self, email: str, username: str) -> Optional[User]:
         ...
 

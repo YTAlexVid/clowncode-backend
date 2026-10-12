@@ -1,4 +1,4 @@
-"""Заготовки роутеров auth/tasks/submissions подключены и отвечают 501."""
+"""Заготовки роутеров tasks/submissions подключены и отвечают 501."""
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,8 +8,6 @@ client = TestClient(app)
 
 
 @pytest.mark.parametrize("method,path", [
-    ("post", "/auth/register"),
-    ("post", "/auth/login"),
     ("get", "/tasks/"),
     ("get", "/tasks/1"),
     ("post", "/tasks/"),

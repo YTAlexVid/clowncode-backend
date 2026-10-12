@@ -15,6 +15,9 @@ class SqlAlchemyUserRepository(IUserRepository):
     def get_by_id(self, user_id: int) -> Optional[User]:
         return self.db.query(User).filter(User.id == user_id).first()
 
+    def get_by_email(self, email: str) -> Optional[User]:
+        return self.db.query(User).filter(User.email == email).first()
+
     def get_by_email_or_username(self, email: str, username: str) -> Optional[User]:
         return self.db.query(User).filter(
             (User.email == email) | (User.username == username)
