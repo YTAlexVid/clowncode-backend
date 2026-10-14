@@ -1,23 +1,25 @@
+from typing import Optional
+
 from fastapi import APIRouter, HTTPException, status
+
+from routers.errors import ERR_NOT_IMPLEMENTED, NOT_IMPLEMENTED
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
-NOT_IMPLEMENTED = "Not implemented yet"
 
-
-@router.get("/")
-def list_tasks(difficulty: str | None = None):
-    # TODO (SCRUM-20): каталог задач с фильтрацией по сложности и тегам
+@router.get("/", summary="Каталог задач", responses={501: ERR_NOT_IMPLEMENTED})
+def list_tasks(difficulty: Optional[str] = None):
+    # Планируется (SCRUM-76): каталог задач с фильтрацией по сложности и тегам
     raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=NOT_IMPLEMENTED)
 
 
-@router.get("/{task_id}")
+@router.get("/{task_id}", summary="Задача по id", responses={501: ERR_NOT_IMPLEMENTED})
 def get_task(task_id: int):
-    # TODO (SCRUM-20): получить задачу по id
+    # Планируется (SCRUM-76): получить задачу по id
     raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=NOT_IMPLEMENTED)
 
 
-@router.post("/")
+@router.post("/", summary="Создать задачу", responses={501: ERR_NOT_IMPLEMENTED})
 def create_task():
-    # TODO (SCRUM-20): создать задачу
+    # Планируется (SCRUM-76): создать задачу
     raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=NOT_IMPLEMENTED)

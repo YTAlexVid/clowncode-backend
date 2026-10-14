@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from dependencies import get_auth_service, get_current_user, get_user_service
 from models.user import User
+from routers.errors import BAD_CREDENTIALS, ERR_UNAUTHORIZED, ERR_VALIDATION, USER_EXISTS
 from schemas.auth import LoginRequest, TokenResponse
 from schemas.user import UserCreate, UserResponse
 from services.auth_service import AuthService
@@ -11,30 +12,48 @@ from services.user_service import UserService
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Регистрация пользователя",
+    description="Создает пользователя. Пароль хранится только в виде PBKDF2-хеша "
+                "и никогда не возвращается в ответе.",
+    responses={400: {"description": USER_EXISTS}, 422: ERR_VALIDATION},
+)
 def register(user_data: UserCreate, service: UserService = Depends(get_user_service)):
     try:
         return service.create_user(user_data)
-    except UserAlreadyExistsError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User with this email or username already exists",
-        )
+    except UserAlreadyExistsError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=USER_EXISTS) from exc
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Вход по email и паролю",
+    description="Проверяет учетные данные и выдает JWT (HS256, срок жизни 60 минут). "
+                "Токен передается в заголовке `Authorization: Bearer <token>`.",
+    responses={401: {"description": BAD_CREDENTIALS}, 422: ERR_VALIDATION},
+)
 def login(data: LoginRequest, service: AuthService = Depends(get_auth_service)):
     try:
         token = service.login(data)
-    except InvalidCredentialsError:
+    except InvalidCredentialsError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail=BAD_CREDENTIALS,
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from exc
     return TokenResponse(access_token=token)
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    summary="Текущий пользователь",
+    description="Возвращает пользователя, которому принадлежит переданный JWT.",
+    responses={401: ERR_UNAUTHORIZED},
+)
 def me(current_user: User = Depends(get_current_user)):
     return current_user
