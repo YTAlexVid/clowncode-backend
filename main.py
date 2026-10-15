@@ -1,8 +1,14 @@
-from fastapi import FastAPI
+import os
+import time
 
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+import logging_config  # noqa: F401 — инициализирует обработчики loguru
 from database import Base, engine
 import models  # noqa: F401 — регистрирует все ORM-модели в Base.metadata
-import logging_config  # noqa: F401 — initializes loguru handlers
+from logging_config import logger
 from routers import auth, submissions, tasks, users
 
 # Create tables
@@ -23,6 +29,38 @@ app = FastAPI(
     version="0.2.0",
     openapi_tags=TAGS_METADATA,
 )
+
+# CORS: клиент (Vite, порт 5173) может работать на другой машине.
+# Список источников задается переменной CORS_ORIGINS через запятую, по умолчанию "*".
+# Авторизация идет через заголовок Bearer (не cookie), поэтому credentials отключены.
+_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    started = time.perf_counter()
+    logger.trace(f"--> {request.method} {request.url.path}")
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    level = "WARNING" if response.status_code >= 400 else "INFO"
+    client = request.client.host if request.client else "-"
+    logger.log(level, f"{client} {request.method} {request.url.path} -> {response.status_code} ({elapsed_ms:.1f} ms)")
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    # Непредвиденная ошибка: уровень CRITICAL (fatal) со стеком в файл логов.
+    logger.opt(exception=exc).critical(f"Unhandled error on {request.method} {request.url.path}")
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
 
 app.include_router(auth.router)
 app.include_router(users.router)

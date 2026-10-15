@@ -3,6 +3,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from dependencies import get_user_service
+from logging_config import logger
 from routers.errors import ERR_NOT_FOUND, ERR_VALIDATION, USER_EXISTS, USER_NOT_FOUND
 from schemas.user import UserCreate, UserResponse, UserUpdate
 from services.exceptions import UserAlreadyExistsError, UserNotFoundError
@@ -19,6 +20,7 @@ router = APIRouter(prefix="/users", tags=["users"])
     responses={400: {"description": USER_EXISTS}, 422: ERR_VALIDATION},
 )
 def create_user(user_data: UserCreate, service: UserService = Depends(get_user_service)):
+    logger.info(f"POST /users username={user_data.username}")
     try:
         return service.create_user(user_data)
     except UserAlreadyExistsError as exc:
@@ -32,6 +34,7 @@ def create_user(user_data: UserCreate, service: UserService = Depends(get_user_s
     description="Постраничный список: `skip` - сколько записей пропустить, `limit` - сколько вернуть.",
 )
 def get_users(skip: int = 0, limit: int = 100, service: UserService = Depends(get_user_service)):
+    logger.debug(f"GET /users skip={skip} limit={limit}")
     return service.list_users(skip=skip, limit=limit)
 
 
@@ -42,6 +45,7 @@ def get_users(skip: int = 0, limit: int = 100, service: UserService = Depends(ge
     responses={404: ERR_NOT_FOUND},
 )
 def get_user(user_id: int, service: UserService = Depends(get_user_service)):
+    logger.debug(f"GET /users/{user_id}")
     try:
         return service.get_user(user_id)
     except UserNotFoundError as exc:
@@ -56,6 +60,7 @@ def get_user(user_id: int, service: UserService = Depends(get_user_service)):
     responses={404: ERR_NOT_FOUND, 422: ERR_VALIDATION},
 )
 def update_user(user_id: int, user_data: UserUpdate, service: UserService = Depends(get_user_service)):
+    logger.info(f"PUT /users/{user_id}")
     try:
         return service.update_user(user_id, user_data)
     except UserNotFoundError as exc:
@@ -69,6 +74,7 @@ def update_user(user_id: int, user_data: UserUpdate, service: UserService = Depe
     responses={404: ERR_NOT_FOUND},
 )
 def delete_user(user_id: int, service: UserService = Depends(get_user_service)):
+    logger.info(f"DELETE /users/{user_id}")
     try:
         service.delete_user(user_id)
     except UserNotFoundError as exc:

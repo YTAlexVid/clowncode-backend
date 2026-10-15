@@ -7,7 +7,12 @@ from typing import Optional
 
 import jwt
 
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me-in-production-0000")
+from logging_config import logger
+
+_DEV_SECRET = "dev-secret-key-change-me-in-production-0000"  # только для локальной разработки
+SECRET_KEY = os.getenv("SECRET_KEY", _DEV_SECRET)
+if SECRET_KEY == _DEV_SECRET:
+    logger.warning("SECRET_KEY is not set: using development key")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
@@ -39,6 +44,7 @@ def create_access_token(user_id: int, expires_minutes: Optional[int] = None) -> 
         minutes=expires_minutes if expires_minutes is not None else ACCESS_TOKEN_EXPIRE_MINUTES
     )
     payload = {"sub": str(user_id), "exp": expire}
+    logger.debug(f"JWT issued for user id={user_id}, expires {expire:%H:%M:%S} UTC")
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 

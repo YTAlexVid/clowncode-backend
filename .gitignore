@@ -23,7 +23,8 @@ env/
 *.db
 *.sqlite3
 
-# Logs
+# Logs (log/log.txt и ротированные log*.txt не коммитим и не сдаем на портал)
+log/
 logs/
 *.log
 

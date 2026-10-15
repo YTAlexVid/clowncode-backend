@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from dependencies import get_auth_service, get_current_user, get_user_service
+from logging_config import logger
 from models.user import User
 from routers.errors import BAD_CREDENTIALS, ERR_UNAUTHORIZED, ERR_VALIDATION, USER_EXISTS
 from schemas.auth import LoginRequest, TokenResponse
@@ -22,6 +23,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     responses={400: {"description": USER_EXISTS}, 422: ERR_VALIDATION},
 )
 def register(user_data: UserCreate, service: UserService = Depends(get_user_service)):
+    logger.info(f"POST /auth/register username={user_data.username}")
     try:
         return service.create_user(user_data)
     except UserAlreadyExistsError as exc:
@@ -37,6 +39,7 @@ def register(user_data: UserCreate, service: UserService = Depends(get_user_serv
     responses={401: {"description": BAD_CREDENTIALS}, 422: ERR_VALIDATION},
 )
 def login(data: LoginRequest, service: AuthService = Depends(get_auth_service)):
+    logger.info("POST /auth/login")
     try:
         token = service.login(data)
     except InvalidCredentialsError as exc:
@@ -56,4 +59,5 @@ def login(data: LoginRequest, service: AuthService = Depends(get_auth_service)):
     responses={401: ERR_UNAUTHORIZED},
 )
 def me(current_user: User = Depends(get_current_user)):
+    logger.debug(f"GET /auth/me user_id={current_user.id}")
     return current_user

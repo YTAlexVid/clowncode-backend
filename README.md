@@ -112,12 +112,16 @@ SQL-скрипты для генерации таблиц: [`sql/init.sql`](sql/
 
 Подробно: [docs/JWT_AUTH.md](docs/JWT_AUTH.md).
 
+## Логирование
+
+Подробно: [docs/LOGGING.md](docs/LOGGING.md). Кратко: loguru, файл `log/log.txt` с ротацией по размеру; папка `log/` в `.gitignore` и в репозиторий не попадает.
 
 ## Запуск
 
 ```bash
-# Установить зависимости
-pip install -r requirements.txt
+# Создать окружение (нужен Python 3.11-3.12, на 3.13/3.14 часть зависимостей не собирается)
+uv venv --python 3.12
+uv pip install -r requirements.txt   # или: pip install -r requirements.txt
 
 # Создать .env файл
 cp .env.example .env
@@ -125,9 +129,16 @@ cp .env.example .env
 # Применить схему БД
 psql -U postgres -d clowncode -f sql/init.sql
 
-# Запустить сервер
-uvicorn main:app --reload
+# Запустить сервер (0.0.0.0 - чтобы клиент с другой машины мог подключиться)
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
+
+Переменные окружения (`.env`): `DATABASE_URL`, `SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CORS_ORIGINS` (адреса клиентов через запятую, по умолчанию `*`), `LOG_ROTATION` (по умолчанию `1 MB`).
+Для локальной проверки без PostgreSQL: `DATABASE_URL=sqlite:///./clowncode.db`.
+
+## Работа с клиентом на другой машине
+
+Сервер запускается с `--host 0.0.0.0`, порт 8000 открывается в брандмауэре, клиент указывает адрес сервера в `VITE_API_URL`. Машины объединены VPN (Tailscale). Подробная пошаговая инструкция: [NETWORK.md в репозитории frontend](https://github.com/YTAlexVid/clowncode-frontend/blob/main/docs/NETWORK.md). CORS настраивается переменной `CORS_ORIGINS`.
 
 ## Тесты
 

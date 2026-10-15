@@ -5,7 +5,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from database import get_db
+from logging_config import logger
 from models.user import User
+from routers.errors import INVALID_TOKEN
 from repositories.user_repository import SqlAlchemyUserRepository
 from services.auth_service import AuthService
 from services.exceptions import InvalidTokenError
@@ -30,12 +32,14 @@ def get_current_user(
     """Зависимость для защищенных эндпоинтов: Authorization: Bearer <token>."""
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid or missing token",
+        detail=INVALID_TOKEN,
         headers={"WWW-Authenticate": "Bearer"},
     )
     if credentials is None:
+        logger.warning("Protected endpoint called without token")
         raise unauthorized
     try:
         return auth_service.get_user_by_token(credentials.credentials)
-    except InvalidTokenError:
-        raise unauthorized
+    except InvalidTokenError as exc:
+        logger.warning("Protected endpoint called with invalid or expired token")
+        raise unauthorized from exc
