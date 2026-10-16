@@ -28,8 +28,8 @@ class AuthService:
     def get_user_by_token(self, token: str) -> User:
         try:
             user_id = decode_access_token(token)
-        except (jwt.PyJWTError, KeyError, ValueError):
-            raise InvalidTokenError()
+        except (jwt.PyJWTError, KeyError, ValueError) as exc:
+            raise InvalidTokenError() from exc
         user = self.repository.get_by_id(user_id)
         if user is None:
             raise InvalidTokenError()
