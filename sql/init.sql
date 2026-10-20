@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     title VARCHAR(100) NOT NULL,
     description TEXT NOT NULL,
     difficulty VARCHAR(20) CHECK (difficulty IN ('Easy', 'Medium', 'Hard')),
+    topic VARCHAR(30),
     created_by INT REFERENCES users(id) ON DELETE SET NULL
 );
 

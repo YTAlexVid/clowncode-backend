@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
 
+from models.submission import Submission
+from models.task import Task
 from models.user import User
 
 
@@ -37,4 +39,38 @@ class IUserRepository(ABC):
 
     @abstractmethod
     def delete(self, user: User) -> None:
+        ...
+
+
+class ITaskRepository(ABC):
+    """Интерфейс доступа к данным задач."""
+
+    @abstractmethod
+    def get_by_id(self, task_id: int) -> Optional[Task]:
+        ...
+
+    @abstractmethod
+    def list(
+        self,
+        difficulty: Optional[str] = None,
+        topic: Optional[str] = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> List[Task]:
+        ...
+
+    @abstractmethod
+    def add(self, task: Task) -> Task:
+        ...
+
+
+class ISubmissionRepository(ABC):
+    """Интерфейс доступа к данным решений."""
+
+    @abstractmethod
+    def get_by_id(self, submission_id: int) -> Optional[Submission]:
+        ...
+
+    @abstractmethod
+    def add(self, submission: Submission) -> Submission:
         ...

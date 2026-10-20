@@ -9,4 +9,5 @@ class Task(Base):
     title = Column(String(100), nullable=False)
     description = Column(Text, nullable=False)
     difficulty = Column(String(20))  # Easy / Medium / Hard
+    topic = Column(String(30))  # Arrays / Strings / Stack / Trees / DP
     created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))

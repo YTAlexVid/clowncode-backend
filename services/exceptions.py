@@ -12,3 +12,11 @@ class InvalidCredentialsError(Exception):
 
 class InvalidTokenError(Exception):
     """Токен отсутствует, просрочен или поврежден."""
+
+
+class TaskNotFoundError(Exception):
+    """Задача с указанным id не найдена."""
+
+
+class SubmissionNotFoundError(Exception):
+    """Решение с указанным id не найдено (или принадлежит другому пользователю)."""
