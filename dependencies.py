@@ -8,9 +8,14 @@ from database import get_db
 from logging_config import logger
 from models.user import User
 from routers.errors import INVALID_TOKEN
+from repositories.submission_repository import SqlAlchemySubmissionRepository
+from repositories.task_repository import SqlAlchemyTaskRepository
 from repositories.user_repository import SqlAlchemyUserRepository
 from services.auth_service import AuthService
 from services.exceptions import InvalidTokenError
+from services.judge import PlaceholderJudge
+from services.submission_service import SubmissionService
+from services.task_service import TaskService
 from services.user_service import UserService
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -19,6 +24,18 @@ bearer_scheme = HTTPBearer(auto_error=False)
 def get_user_service(db: Session = Depends(get_db)) -> UserService:
     """Собирает цепочку Session -> Repository -> Service для одного запроса."""
     return UserService(SqlAlchemyUserRepository(db))
+
+
+def get_task_service(db: Session = Depends(get_db)) -> TaskService:
+    return TaskService(SqlAlchemyTaskRepository(db))
+
+
+def get_submission_service(db: Session = Depends(get_db)) -> SubmissionService:
+    return SubmissionService(
+        SqlAlchemySubmissionRepository(db),
+        SqlAlchemyTaskRepository(db),
+        PlaceholderJudge(),
+    )
 
 
 def get_auth_service(db: Session = Depends(get_db)) -> AuthService:

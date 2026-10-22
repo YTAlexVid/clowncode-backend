@@ -17,8 +17,8 @@ Base.metadata.create_all(bind=engine)
 TAGS_METADATA = [
     {"name": "auth", "description": "Регистрация, вход по email/паролю, JWT и текущий пользователь."},
     {"name": "users", "description": "CRUD пользователей."},
-    {"name": "tasks", "description": "Каталог задач (в разработке, возвращает 501)."},
-    {"name": "submissions", "description": "Отправка решений на проверку (в разработке, возвращает 501)."},
+    {"name": "tasks", "description": "Каталог задач: список с фильтрами, задача по id, создание (JWT)."},
+    {"name": "submissions", "description": "Отправка решений и результат проверки (JWT, проверка - учебная заглушка)."},
 ]
 
 app = FastAPI(
@@ -26,7 +26,7 @@ app = FastAPI(
     description="Backend for ClownCode — алгоритмическая практика. "
                 "Защищенные эндпоинты принимают JWT в заголовке `Authorization: Bearer <token>` "
                 "(кнопка **Authorize** в Swagger UI).",
-    version="0.2.0",
+    version="0.3.0",
     openapi_tags=TAGS_METADATA,
 )
 

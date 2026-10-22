@@ -9,3 +9,8 @@ ERR_VALIDATION = {"description": "Ошибка валидации входных
 ERR_NOT_FOUND = {"description": USER_NOT_FOUND}
 ERR_UNAUTHORIZED = {"description": INVALID_TOKEN}
 ERR_NOT_IMPLEMENTED = {"description": NOT_IMPLEMENTED}
+TASK_NOT_FOUND = "Task not found"
+SUBMISSION_NOT_FOUND = "Submission not found"
+
+ERR_TASK_NOT_FOUND = {"description": TASK_NOT_FOUND}
+ERR_SUBMISSION_NOT_FOUND = {"description": SUBMISSION_NOT_FOUND}

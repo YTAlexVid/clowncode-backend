@@ -1,20 +1,78 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
+from dependencies import get_current_user, get_submission_service
 from logging_config import logger
-from routers.errors import ERR_NOT_IMPLEMENTED, NOT_IMPLEMENTED
+from models.user import User
+from routers.errors import (
+    ERR_SUBMISSION_NOT_FOUND,
+    ERR_TASK_NOT_FOUND,
+    ERR_UNAUTHORIZED,
+    ERR_VALIDATION,
+    SUBMISSION_NOT_FOUND,
+    TASK_NOT_FOUND,
+)
+from schemas.submission import SubmissionCreate, SubmissionResponse
+from services.exceptions import SubmissionNotFoundError, TaskNotFoundError
+from services.submission_service import SubmissionService
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
 
 
-@router.post("/", summary="Отправить решение на проверку", responses={501: ERR_NOT_IMPLEMENTED})
-def create_submission():
-    # Планируется (SCRUM-77): отправка решения на проверку
-    logger.warning("POST /submissions: not implemented")
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=NOT_IMPLEMENTED)
+def _to_response(submission, result) -> SubmissionResponse:
+    return SubmissionResponse(
+        id=submission.id,
+        task_id=submission.task_id,
+        user_id=submission.user_id,
+        language=submission.language,
+        status=submission.status,
+        submitted_at=submission.submitted_at,
+        passed=result.passed,
+        total=result.total,
+        runtime_ms=result.runtime_ms,
+        tests=[
+            {"name": t.name, "passed": t.passed, "expected": t.expected, "actual": t.actual}
+            for t in result.tests
+        ],
+    )
 
 
-@router.get("/{submission_id}", summary="Статус решения", responses={501: ERR_NOT_IMPLEMENTED})
-def get_submission(submission_id: int):
-    # Планируется (SCRUM-77): статус и результат проверки решения
-    logger.warning(f"GET /submissions/{submission_id}: not implemented")
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=NOT_IMPLEMENTED)
+@router.post(
+    "/",
+    response_model=SubmissionResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Отправить решение на проверку",
+    description="Требует JWT. Языки: `python`, `javascript`, `java`, `cpp`. "
+                "Проверка пока выполняется учебной заглушкой (код не запускается).",
+    responses={401: ERR_UNAUTHORIZED, 404: ERR_TASK_NOT_FOUND, 422: ERR_VALIDATION},
+)
+def create_submission(
+    data: SubmissionCreate,
+    current_user: User = Depends(get_current_user),
+    service: SubmissionService = Depends(get_submission_service),
+):
+    logger.info(f"POST /submissions task_id={data.task_id} user_id={current_user.id}")
+    try:
+        submission, result = service.create_submission(data, current_user.id)
+    except TaskNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TASK_NOT_FOUND) from exc
+    return _to_response(submission, result)
+
+
+@router.get(
+    "/{submission_id}",
+    response_model=SubmissionResponse,
+    summary="Статус и результат решения",
+    description="Требует JWT. Доступно только автору решения.",
+    responses={401: ERR_UNAUTHORIZED, 404: ERR_SUBMISSION_NOT_FOUND},
+)
+def get_submission(
+    submission_id: int,
+    current_user: User = Depends(get_current_user),
+    service: SubmissionService = Depends(get_submission_service),
+):
+    logger.debug(f"GET /submissions/{submission_id} user_id={current_user.id}")
+    try:
+        submission, result = service.get_submission(submission_id, current_user.id)
+    except SubmissionNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=SUBMISSION_NOT_FOUND) from exc
+    return _to_response(submission, result)
