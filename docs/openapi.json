@@ -3,7 +3,7 @@
   "info": {
     "title": "ClownCode API",
     "description": "Backend for ClownCode — алгоритмическая практика. Защищенные эндпоинты принимают JWT в заголовке `Authorization: Bearer <token>` (кнопка **Authorize** в Swagger UI).",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/auth/register": {
@@ -339,6 +339,7 @@
           "tasks"
         ],
         "summary": "Каталог задач",
+        "description": "Список задач с фильтрами по сложности (`Easy`, `Medium`, `Hard`) и теме и постраничной выдачей (`skip`, `limit`).",
         "operationId": "list_tasks_tasks__get",
         "parameters": [
           {
@@ -354,7 +355,52 @@
                   "type": "null"
                 }
               ],
+              "examples": [
+                "Easy"
+              ],
               "title": "Difficulty"
+            }
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "Arrays"
+              ],
+              "title": "Topic"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
             }
           }
         ],
@@ -363,22 +409,18 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "501": {
-            "description": "Not implemented yet"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskResponse"
+                  },
+                  "title": "Response List Tasks Tasks  Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Ошибка валидации входных данных"
           }
         }
       },
@@ -387,18 +429,39 @@
           "tasks"
         ],
         "summary": "Создать задачу",
+        "description": "Требует JWT. Автором задачи становится текущий пользователь.",
         "operationId": "create_task_tasks__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreate"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
               }
             }
           },
-          "501": {
-            "description": "Not implemented yet"
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "422": {
+            "description": "Ошибка валидации входных данных"
           }
         }
       }
@@ -426,12 +489,14 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
               }
             }
           },
-          "501": {
-            "description": "Not implemented yet"
+          "404": {
+            "description": "Task not found"
           },
           "422": {
             "description": "Validation Error",
@@ -452,20 +517,44 @@
           "submissions"
         ],
         "summary": "Отправить решение на проверку",
+        "description": "Требует JWT. Языки: `python`, `javascript`, `java`, `cpp`. Проверка пока выполняется учебной заглушкой (код не запускается).",
         "operationId": "create_submission_submissions__post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionCreate"
               }
             }
           },
-          "501": {
-            "description": "Not implemented yet"
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Task not found"
+          },
+          "422": {
+            "description": "Ошибка валидации входных данных"
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/submissions/{submission_id}": {
@@ -473,8 +562,14 @@
         "tags": [
           "submissions"
         ],
-        "summary": "Статус решения",
+        "summary": "Статус и результат решения",
+        "description": "Требует JWT. Доступно только автору решения.",
         "operationId": "get_submission_submissions__submission_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "submission_id",
@@ -491,12 +586,17 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionResponse"
+                }
               }
             }
           },
-          "501": {
-            "description": "Not implemented yet"
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Submission not found"
           },
           "422": {
             "description": "Validation Error",
@@ -570,6 +670,285 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "SubmissionCreate": {
+        "properties": {
+          "task_id": {
+            "type": "integer",
+            "title": "Task Id",
+            "examples": [
+              1
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "python",
+              "javascript",
+              "java",
+              "cpp"
+            ],
+            "title": "Language",
+            "examples": [
+              "python"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Code",
+            "examples": [
+              "def solution(nums, target):\n    ..."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id",
+          "language",
+          "code"
+        ],
+        "title": "SubmissionCreate"
+      },
+      "SubmissionResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "task_id": {
+            "type": "integer",
+            "title": "Task Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "examples": [
+              "python"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "accepted или wrong_answer",
+            "examples": [
+              "accepted"
+            ]
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed",
+            "description": "Сколько тестов пройдено",
+            "examples": [
+              5
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Всего тестов",
+            "examples": [
+              5
+            ]
+          },
+          "runtime_ms": {
+            "type": "integer",
+            "title": "Runtime Ms",
+            "examples": [
+              56
+            ]
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/TestResult"
+            },
+            "type": "array",
+            "title": "Tests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "task_id",
+          "user_id",
+          "language",
+          "status",
+          "submitted_at",
+          "passed",
+          "total",
+          "runtime_ms",
+          "tests"
+        ],
+        "title": "SubmissionResponse"
+      },
+      "TaskCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "examples": [
+              "Two Sum"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description",
+            "examples": [
+              "Find two numbers in the array that add up to target."
+            ]
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "Easy",
+              "Medium",
+              "Hard"
+            ],
+            "title": "Difficulty",
+            "examples": [
+              "Easy"
+            ]
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic",
+            "examples": [
+              "Arrays"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "description",
+          "difficulty"
+        ],
+        "title": "TaskCreate"
+      },
+      "TaskResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "examples": [
+              "Two Sum"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty",
+            "examples": [
+              "Easy"
+            ]
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic",
+            "examples": [
+              "Arrays"
+            ]
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "examples": [
+              1
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description"
+        ],
+        "title": "TaskResponse"
+      },
+      "TestResult": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "Test case 1"
+            ]
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "actual": {
+            "type": "string",
+            "title": "Actual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "passed",
+          "expected",
+          "actual"
+        ],
+        "title": "TestResult"
       },
       "TokenResponse": {
         "properties": {
@@ -725,6 +1104,13 @@
           "type": {
             "type": "string",
             "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
           }
         },
         "type": "object",
@@ -754,11 +1140,11 @@
     },
     {
       "name": "tasks",
-      "description": "Каталог задач (в разработке, возвращает 501)."
+      "description": "Каталог задач: список с фильтрами, задача по id, создание (JWT)."
     },
     {
       "name": "submissions",
-      "description": "Отправка решений на проверку (в разработке, возвращает 501)."
+      "description": "Отправка решений и результат проверки (JWT, проверка - учебная заглушка)."
     }
   ]
 }
