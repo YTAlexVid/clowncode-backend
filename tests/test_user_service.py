@@ -63,8 +63,9 @@ def test_create_user_hashes_password(service):
 
 def test_create_duplicate_raises(service):
     service.create_user(make())
+    duplicate = make()
     with pytest.raises(UserAlreadyExistsError):
-        service.create_user(make())
+        service.create_user(duplicate)
 
 
 def test_get_missing_user_raises(service):
