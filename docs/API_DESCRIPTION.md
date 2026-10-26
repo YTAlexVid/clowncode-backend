@@ -172,8 +172,9 @@ Authorization: Bearer <token>
 | Параметр | Тип | Описание |
 |---|---|---|
 | difficulty | string | Фильтр: `Easy`, `Medium`, `Hard` |
-| skip | int | Пропустить N записей |
-| limit | int | Максимум записей |
+| topic | string | Фильтр по теме: `Arrays`, `Strings`, `Stack`, `Trees`, `DP` |
+| skip | int | Пропустить N записей (по умолчанию 0) |
+| limit | int | Максимум записей (1-200, по умолчанию 100) |
 
 **Ответ 200:**
 ```json
@@ -183,7 +184,8 @@ Authorization: Bearer <token>
     "title": "Two Sum",
     "description": "Найдите два числа, сумма которых равна target.",
     "difficulty": "Easy",
-    "created_by": 1
+    "topic": "Arrays",
+    "created_by": null
   }
 ]
 ```
@@ -200,7 +202,8 @@ Authorization: Bearer <token>
   "title": "Two Sum",
   "description": "Найдите два числа, сумма которых равна target.",
   "difficulty": "Easy",
-  "created_by": 1
+  "topic": "Arrays",
+  "created_by": null
 }
 ```
 
@@ -216,18 +219,12 @@ Authorization: Bearer <token>
 {
   "title": "Two Sum",
   "description": "Найдите два числа, сумма которых равна target.",
-  "difficulty": "Easy"
+  "difficulty": "Easy",
+  "topic": "Arrays"
 }
 ```
 
 **Ответ 201:** созданный объект задачи
-
----
-
-### DELETE /tasks/{task_id}
-Удалить задачу. 🔒 Только для администратора.
-
-**Ответ:** `204 No Content`
 
 ---
 
@@ -255,15 +252,25 @@ Authorization: Bearer <token>
   "user_id": 1,
   "code": "def solution(nums, target):\n    ...",
   "language": "python",
-  "status": "pending",
-  "submitted_at": "2026-09-27T22:00:00"
+  "status": "accepted",
+  "submitted_at": "2026-09-27T22:00:00",
+  "passed": 5,
+  "total": 5,
+  "runtime_ms": 56,
+  "tests": [
+    {"name": "Test case 1", "passed": true, "expected": "expected output", "actual": "expected output"}
+  ]
 }
 ```
+
+Проверка выполняется учебной заглушкой (`PlaceholderJudge`): код не запускается, решение с маркером `TODO` или почти пустое получает `wrong_answer`.
+
+**Ошибки:** `401` — нет токена, `404` — задача не найдена, `422` — неверный язык или пустой код
 
 ---
 
 ### GET /submissions/{submission_id}
-Получить результат проверки решения. 🔒 Требует авторизации.
+Получить результат проверки решения. 🔒 Требует авторизации, доступно только автору решения.
 
 **Ответ 200:**
 ```json
@@ -277,7 +284,7 @@ Authorization: Bearer <token>
 }
 ```
 
-**Статусы:** `pending`, `accepted`, `wrong_answer`, `time_limit_exceeded`, `runtime_error`
+**Статусы:** `accepted`, `wrong_answer` (остальные статусы — после подключения реального запуска кода)
 
 ---
 
