@@ -58,7 +58,8 @@ def test_register_success_hides_password():
     assert response.status_code == 201
     body = response.json()
     assert body["email"] == USER["email"]
-    assert "password" not in body and "password_hash" not in body
+    assert "password" not in body
+    assert "password_hash" not in body
 
 
 def test_register_duplicate_returns_400():

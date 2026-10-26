@@ -121,8 +121,9 @@ def test_update_user_partial(service, update, expected_username, expected_email)
 
 @pytest.mark.parametrize("user_id", [0, 42, -5])
 def test_update_missing_user_raises(service, user_id):
+    update = UserUpdate(username="x")
     with pytest.raises(UserNotFoundError):
-        service.update_user(user_id, UserUpdate(username="x"))
+        service.update_user(user_id, update)
 
 
 # ---------- delete_user ----------
@@ -155,8 +156,9 @@ def test_login_returns_token_with_user_id(service, auth):
 ])
 def test_login_invalid_credentials(service, auth, email, password):
     create(service)
+    request = LoginRequest(email=email, password=password)
     with pytest.raises(InvalidCredentialsError):
-        auth.login(LoginRequest(email=email, password=password))
+        auth.login(request)
 
 
 # ---------- AuthService.get_user_by_token ----------
@@ -182,5 +184,6 @@ def test_get_user_by_token_expired(service, auth):
 
 
 def test_get_user_by_token_unknown_user(auth):
+    token = create_access_token(12345)
     with pytest.raises(InvalidTokenError):
-        auth.get_user_by_token(create_access_token(12345))
+        auth.get_user_by_token(token)

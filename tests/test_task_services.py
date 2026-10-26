@@ -69,14 +69,16 @@ def test_task_service_list(kwargs, expected_ids):
 
 
 def test_task_service_get_missing_raises():
+    service = TaskService(FakeTaskRepo())
     with pytest.raises(TaskNotFoundError):
-        TaskService(FakeTaskRepo()).get_task(1)
+        service.get_task(1)
 
 
 def test_task_service_create_sets_author():
     service = TaskService(FakeTaskRepo())
     task = service.create_task(TaskCreate(title="T", description="d", difficulty="Easy"), author_id=7)
-    assert task.created_by == 7 and task.id == 1
+    assert task.created_by == 7
+    assert task.id == 1
 
 
 @pytest.mark.parametrize("code,solved", [
@@ -101,15 +103,17 @@ def test_submission_service_create_and_get():
     service = make_submission_service()
     data = SubmissionCreate(task_id=1, language="python", code="def f(a, b):\n    return a + b + 0")
     submission, result = service.create_submission(data, user_id=5)
-    assert submission.status == "accepted" and result.passed == 5
+    assert submission.status == "accepted"
+    assert result.passed == 5
     fetched, _ = service.get_submission(submission.id, user_id=5)
     assert fetched.id == submission.id
 
 
 def test_submission_service_unknown_task():
     service = make_submission_service()
+    data = SubmissionCreate(task_id=99, language="python", code="x")
     with pytest.raises(TaskNotFoundError):
-        service.create_submission(SubmissionCreate(task_id=99, language="python", code="x"), user_id=1)
+        service.create_submission(data, user_id=1)
 
 
 def test_submission_service_foreign_submission_hidden():
