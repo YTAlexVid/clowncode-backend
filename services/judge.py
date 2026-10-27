@@ -45,15 +45,17 @@ class PlaceholderJudge(IJudge):
     """Учебная заглушка проверки.
 
     Код НЕ выполняется (изолированной песочницы для запуска чужого кода в проекте нет).
-    Решение считается неверным, если оно пустое/слишком короткое или в нем остался
-    маркер TODO из шаблона; иначе принимается. Результат зависит только от входных
+    Решение считается неверным, если оно пустое/слишком короткое, совпадает с шаблоном
+    задачи или в нем остался маркер TODO; иначе принимается. Результат зависит только от входных
     данных, поэтому его можно воспроизвести при повторном чтении решения.
     Заменить на настоящий запуск тестов можно, подставив другую реализацию IJudge.
     """
 
     def evaluate(self, task: Task, language: str, code: str) -> JudgeResult:
         stripped = "".join(code.split())
-        solved = len(stripped) >= MIN_CODE_LENGTH and "TODO" not in code
+        starter = (getattr(task, "starter_code", None) or {}).get(language)
+        is_template = bool(starter) and stripped == "".join(starter.split())
+        solved = len(stripped) >= MIN_CODE_LENGTH and "TODO" not in code and not is_template
         tests = []
         for i in range(1, TESTS_PER_TASK + 1):
             passed = solved or i <= 2

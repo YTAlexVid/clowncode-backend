@@ -182,9 +182,12 @@ Authorization: Bearer <token>
   {
     "id": 1,
     "title": "Two Sum",
-    "description": "Найдите два числа, сумма которых равна target.",
+    "description": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.",
     "difficulty": "Easy",
     "topic": "Arrays",
+    "examples": [{"input": "nums = [2,7,11,15], target = 9", "output": "[0,1]", "explanation": "Because nums[0] + nums[1] == 9, we return [0, 1]."}],
+    "constraints": ["2 ≤ nums.length ≤ 10⁴", "Only one valid answer exists."],
+    "starter_code": {"python": "class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        pass\n", "javascript": "...", "java": "...", "cpp": "..."},
     "created_by": null
   }
 ]
@@ -200,12 +203,17 @@ Authorization: Bearer <token>
 {
   "id": 1,
   "title": "Two Sum",
-  "description": "Найдите два числа, сумма которых равна target.",
+  "description": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.",
   "difficulty": "Easy",
   "topic": "Arrays",
+  "examples": [{"input": "nums = [2,7,11,15], target = 9", "output": "[0,1]", "explanation": "..."}],
+  "constraints": ["2 ≤ nums.length ≤ 10⁴"],
+  "starter_code": {"python": "...", "javascript": "...", "java": "...", "cpp": "..."},
   "created_by": null
 }
 ```
+
+Поля `examples` (список `{input, output, explanation}`), `constraints` (список строк) и `starter_code` (шаблон решения по языкам `python`, `javascript`, `java`, `cpp`) могут быть пустыми для задач, созданных без них.
 
 **Ошибки:** `404` — задача не найдена
 
@@ -220,9 +228,14 @@ Authorization: Bearer <token>
   "title": "Two Sum",
   "description": "Найдите два числа, сумма которых равна target.",
   "difficulty": "Easy",
-  "topic": "Arrays"
+  "topic": "Arrays",
+  "examples": [{"input": "nums = [2,7], target = 9", "output": "[0,1]"}],
+  "constraints": ["2 ≤ nums.length ≤ 10⁴"],
+  "starter_code": {"python": "class Solution:\n    def twoSum(self, nums, target):\n        pass\n"}
 }
 ```
+
+Поля `examples`, `constraints` и `starter_code` необязательные.
 
 **Ответ 201:** созданный объект задачи
 

@@ -838,6 +838,28 @@
             "examples": [
               "Arrays"
             ]
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/TaskExample"
+            },
+            "type": "array",
+            "title": "Examples"
+          },
+          "constraints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Constraints"
+          },
+          "starter_code": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Starter Code",
+            "description": "Шаблон решения по языкам: python, javascript, java, cpp"
           }
         },
         "type": "object",
@@ -847,6 +869,44 @@
           "difficulty"
         ],
         "title": "TaskCreate"
+      },
+      "TaskExample": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "title": "Input",
+            "examples": [
+              "nums = [2,7,11,15], target = 9"
+            ]
+          },
+          "output": {
+            "type": "string",
+            "title": "Output",
+            "examples": [
+              "[0,1]"
+            ]
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation",
+            "examples": [
+              "Because nums[0] + nums[1] == 9, we return [0, 1]."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "input",
+          "output"
+        ],
+        "title": "TaskExample"
       },
       "TaskResponse": {
         "properties": {
@@ -895,6 +955,27 @@
             "examples": [
               "Arrays"
             ]
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/TaskExample"
+            },
+            "type": "array",
+            "title": "Examples"
+          },
+          "constraints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Constraints"
+          },
+          "starter_code": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Starter Code"
           },
           "created_by": {
             "anyOf": [

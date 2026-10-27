@@ -48,7 +48,7 @@ ClownCode позволяет пользователям решать алгор�
 
 **Таблицы:**
 - `users` — пользователи (id, username, email, password_hash, created_at)
-- `tasks` — задачи (id, title, description, difficulty, topic, created_by)
+- `tasks` — задачи (id, title, description, difficulty, topic, examples, constraints, starter_code, created_by)
 - `submissions` — решения (id, user_id, task_id, code, language, status, submitted_at)
 
 SQL-скрипты для генерации таблиц: [`sql/init.sql`](sql/init.sql)
@@ -146,9 +146,9 @@ uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
 ## Каталог задач и проверка решений
 
-- `GET /tasks/` отдает каталог из БД. Стартовые данные загружает `python scripts/seed_tasks.py` (идемпотентно: существующие названия пропускаются).
-- Если БД была создана до появления поля `topic`, добавьте колонку: `ALTER TABLE tasks ADD COLUMN topic VARCHAR(30);` (для SQLite проще удалить файл БД, таблицы создаются заново при старте).
-- `POST /submissions/` сохраняет решение и возвращает результат проверки. Проверку выполняет `PlaceholderJudge` (`services/judge.py`): это **учебная заглушка**, код не запускается. Решение с маркером `TODO` из шаблона или почти пустое считается `wrong_answer`, остальные принимаются (`accepted`). Реальный запуск тестов (Judge0 из стека проекта) подключается заменой реализации интерфейса `IJudge`, роутеры и сервис менять не нужно.
+- `GET /tasks/` отдает каталог из БД. Стартовые данные загружает `python scripts/seed_tasks.py` (идемпотентно: новые задачи добавляются, у существующих обновляются условие, примеры, ограничения и шаблоны кода). Задачи описаны в `scripts/task_catalog.py` в стиле LeetCode: условие, примеры с пояснениями, ограничения и шаблон решения на Python, JavaScript, Java и C++ с сигнатурой под конкретную задачу.
+- Если БД создана раньше, ничего вручную менять не нужно: `seed_tasks.py` сам добавляет недостающие колонки (`topic`, `examples`, `constraints`, `starter_code`). Для PostgreSQL тип колонок JSON (в `sql/init.sql` JSONB).
+- `POST /submissions/` сохраняет решение и возвращает результат проверки. Проверку выполняет `PlaceholderJudge` (`services/judge.py`): это **учебная заглушка**, код не запускается. Решение, совпадающее с шаблоном задачи, с маркером `TODO` или почти пустое считается `wrong_answer`, остальные принимаются (`accepted`). Реальный запуск тестов (Judge0 из стека проекта) подключается заменой реализации интерфейса `IJudge`, роутеры и сервис менять не нужно.
 - Чужие решения недоступны: `GET /submissions/{id}` возвращает `404`, если решение принадлежит другому пользователю.
 
 ## Тесты

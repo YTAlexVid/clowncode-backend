@@ -38,6 +38,9 @@ class TaskService:
             description=data.description,
             difficulty=data.difficulty,
             topic=data.topic,
+            examples=[e.model_dump(exclude_none=True) for e in data.examples],
+            constraints=data.constraints,
+            starter_code=data.starter_code,
             created_by=author_id,
         )
         task = self.repository.add(task)

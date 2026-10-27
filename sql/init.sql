@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS tasks (
     description TEXT NOT NULL,
     difficulty VARCHAR(20) CHECK (difficulty IN ('Easy', 'Medium', 'Hard')),
     topic VARCHAR(30),
+    examples JSONB,
+    constraints JSONB,
+    starter_code JSONB,
     created_by INT REFERENCES users(id) ON DELETE SET NULL
 );
 

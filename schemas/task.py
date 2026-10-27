@@ -1,8 +1,14 @@
-from typing import Literal, Optional
+from typing import Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Difficulty = Literal["Easy", "Medium", "Hard"]
+
+
+class TaskExample(BaseModel):
+    input: str = Field(..., examples=["nums = [2,7,11,15], target = 9"])
+    output: str = Field(..., examples=["[0,1]"])
+    explanation: Optional[str] = Field(None, examples=["Because nums[0] + nums[1] == 9, we return [0, 1]."])
 
 
 class TaskCreate(BaseModel):
@@ -12,6 +18,11 @@ class TaskCreate(BaseModel):
     )
     difficulty: Difficulty = Field(..., examples=["Easy"])
     topic: Optional[str] = Field(None, max_length=30, examples=["Arrays"])
+    examples: List[TaskExample] = Field(default_factory=list)
+    constraints: List[str] = Field(default_factory=list)
+    starter_code: Dict[str, str] = Field(
+        default_factory=dict, description="Шаблон решения по языкам: python, javascript, java, cpp"
+    )
 
 
 class TaskResponse(BaseModel):
@@ -22,4 +33,15 @@ class TaskResponse(BaseModel):
     description: str
     difficulty: Optional[str] = Field(None, examples=["Easy"])
     topic: Optional[str] = Field(None, examples=["Arrays"])
+    examples: List[TaskExample] = Field(default_factory=list)
+    constraints: List[str] = Field(default_factory=list)
+    starter_code: Dict[str, str] = Field(default_factory=dict)
     created_by: Optional[int] = Field(None, examples=[1])
+
+    @field_validator("examples", "constraints", "starter_code", mode="before")
+    @classmethod
+    def _none_to_empty(cls, value, info):
+        # в старых строках БД эти колонки пустые (NULL)
+        if value is None:
+            return {} if info.field_name == "starter_code" else []
+        return value
