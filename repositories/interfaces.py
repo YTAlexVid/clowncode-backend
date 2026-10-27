@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
 
+from models.chat_message import ChatMessage
 from models.submission import Submission
 from models.task import Task
 from models.user import User
@@ -73,4 +74,16 @@ class ISubmissionRepository(ABC):
 
     @abstractmethod
     def add(self, submission: Submission) -> Submission:
+        ...
+
+
+class IChatMessageRepository(ABC):
+    """Интерфейс доступа к сообщениям чата."""
+
+    @abstractmethod
+    def add(self, message: ChatMessage) -> ChatMessage:
+        ...
+
+    @abstractmethod
+    def list_recent(self, limit: int = 50) -> List[ChatMessage]:
         ...
