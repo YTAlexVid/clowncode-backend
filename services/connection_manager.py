@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
 from fastapi import WebSocket
 
@@ -52,3 +52,28 @@ class ConnectionManager:
     @property
     def connections_count(self) -> int:
         return len(self._connections)
+
+    async def send_personal(self, websocket: WebSocket, payload: Dict[str, Any]) -> None:
+        """Отправляет JSON одному клиенту."""
+        await websocket.send_json(payload)
+
+    async def broadcast(self, payload: Dict[str, Any], exclude: Optional[WebSocket] = None) -> int:
+        """Групповая рассылка JSON всем, кто online. Возвращает число доставленных сообщений.
+
+        Подключения, в которые не удалось записать (клиент пропал без закрытия), удаляются.
+        """
+        delivered = 0
+        stale: List[WebSocket] = []
+        for websocket in list(self._connections):
+            if websocket is exclude:
+                continue
+            try:
+                await websocket.send_json(payload)
+                delivered += 1
+            except Exception:  # сокет уже закрыт или разорван сетью
+                logger.warning("WS send failed, dropping connection")
+                stale.append(websocket)
+        for websocket in stale:
+            self.disconnect(websocket)
+        logger.debug(f"WS broadcast type={payload.get('type')} delivered={delivered}")
+        return delivered
