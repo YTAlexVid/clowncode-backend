@@ -4,7 +4,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from database import get_db
+from database import SessionLocal, get_db
 from logging_config import logger
 from models.user import User
 from routers.errors import INVALID_TOKEN
@@ -12,6 +12,7 @@ from repositories.submission_repository import SqlAlchemySubmissionRepository
 from repositories.task_repository import SqlAlchemyTaskRepository
 from repositories.user_repository import SqlAlchemyUserRepository
 from services.auth_service import AuthService
+from services.connection_manager import ConnectionManager
 from services.exceptions import InvalidTokenError
 from services.judge import PlaceholderJudge
 from services.submission_service import SubmissionService
@@ -60,3 +61,16 @@ def get_current_user(
     except InvalidTokenError as exc:
         logger.warning("Protected endpoint called with invalid or expired token")
         raise unauthorized from exc
+
+
+# Один менеджер на процесс: хранит все активные WebSocket-подключения чата
+chat_manager = ConnectionManager()
+
+
+def get_chat_manager() -> ConnectionManager:
+    return chat_manager
+
+
+def get_session_factory():
+    """Фабрика сессий БД для WebSocket: сессия живет все подключение и закрывается в том же потоке."""
+    return SessionLocal

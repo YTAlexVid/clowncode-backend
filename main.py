@@ -9,7 +9,7 @@ import logging_config  # noqa: F401 — инициализирует обраб�
 from database import Base, engine
 import models  # noqa: F401 — регистрирует все ORM-модели в Base.metadata
 from logging_config import logger
-from routers import auth, submissions, tasks, users
+from routers import auth, chat, submissions, tasks, users
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -19,6 +19,7 @@ TAGS_METADATA = [
     {"name": "users", "description": "CRUD пользователей."},
     {"name": "tasks", "description": "Каталог задач: список с фильтрами, задача по id, создание (JWT)."},
     {"name": "submissions", "description": "Отправка решений и результат проверки (JWT, проверка - учебная заглушка)."},
+    {"name": "chat", "description": "Групповой чат на WebSocket `/ws/chat?token=<JWT>` (в Swagger UI не отображается)."},
 ]
 
 app = FastAPI(
@@ -66,6 +67,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(tasks.router)
 app.include_router(submissions.router)
+app.include_router(chat.router)
 
 
 @app.get("/", tags=["health"], summary="Проверка работоспособности")
