@@ -50,7 +50,11 @@ async def chat_endpoint(
         await service.join(websocket, chat_user)
         try:
             while True:
-                data = await websocket.receive_json()
+                try:
+                    data = await websocket.receive_json()
+                except ValueError:  # пришел не JSON: сообщаем об ошибке, соединение не рвем
+                    await manager.send_personal(websocket, {"type": "error", "detail": "Invalid JSON"})
+                    continue
                 await _handle_incoming(service, manager, websocket, chat_user, data)
         except WebSocketDisconnect:
             pass
