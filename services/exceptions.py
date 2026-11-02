@@ -20,3 +20,11 @@ class TaskNotFoundError(Exception):
 
 class SubmissionNotFoundError(Exception):
     """Решение с указанным id не найдено (или принадлежит другому пользователю)."""
+
+
+class EmptyMessageError(Exception):
+    """Сообщение чата пустое (только пробелы)."""
+
+
+class MessageTooLongError(Exception):
+    """Сообщение чата длиннее MAX_MESSAGE_LENGTH."""
