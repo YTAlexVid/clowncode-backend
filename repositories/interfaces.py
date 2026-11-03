@@ -85,5 +85,6 @@ class IChatMessageRepository(ABC):
         ...
 
     @abstractmethod
-    def list_recent(self, limit: int = 50) -> List[ChatMessage]:
+    def list_recent(self, limit: int = 50, before_id: Optional[int] = None) -> List[ChatMessage]:
+        """Последние сообщения от старых к новым. before_id - вернуть только сообщения старше этого id."""
         ...

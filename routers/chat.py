@@ -1,14 +1,17 @@
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
-from dependencies import get_chat_manager, get_session_factory
+from dependencies import get_chat_history_service, get_chat_manager, get_current_user, get_session_factory
 from logging_config import logger
 from repositories.chat_message_repository import SqlAlchemyChatMessageRepository
+from models.user import User
 from repositories.user_repository import SqlAlchemyUserRepository
-from schemas.chat import ChatMessageCreate
+from routers.errors import ERR_UNAUTHORIZED, ERR_VALIDATION
+from schemas.chat import ChatMessageCreate, ChatMessageResponse
 from services.auth_service import AuthService
+from services.chat_history_service import DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT, ChatHistoryService
 from services.chat_service import ChatService
 from services.connection_manager import ChatUser, ConnectionManager
 from services.exceptions import EmptyMessageError, InvalidTokenError, MessageTooLongError
@@ -16,6 +19,25 @@ from services.exceptions import EmptyMessageError, InvalidTokenError, MessageToo
 router = APIRouter(tags=["chat"])
 
 WS_UNAUTHORIZED = 4401  # закрытие соединения: неверный или просроченный токен
+
+
+@router.get(
+    "/chat/messages",
+    response_model=List[ChatMessageResponse],
+    summary="История чата",
+    description="Последние сообщения группового чата от старых к новым. Клиент запрашивает историю при открытии "
+                "страницы, а новые сообщения получает по WebSocket `/ws/chat`. Для подгрузки более старых "
+                "сообщений передайте `before_id` (id самого старого из уже загруженных). Нужен JWT.",
+    responses={401: ERR_UNAUTHORIZED, 422: ERR_VALIDATION},
+)
+def get_chat_history(
+    limit: int = Query(DEFAULT_HISTORY_LIMIT, ge=1, le=MAX_HISTORY_LIMIT, description="Сколько сообщений вернуть"),
+    before_id: Optional[int] = Query(None, ge=1, description="Вернуть только сообщения с id меньше этого"),
+    current_user: User = Depends(get_current_user),
+    service: ChatHistoryService = Depends(get_chat_history_service),
+):
+    logger.debug(f"GET /chat/messages user id={current_user.id} limit={limit} before_id={before_id}")
+    return service.get_history(limit=limit, before_id=before_id)
 
 
 async def _reject(websocket: WebSocket, reason: str) -> None:
