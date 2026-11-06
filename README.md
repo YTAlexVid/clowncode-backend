@@ -74,6 +74,8 @@ SQL-скрипты для генерации таблиц: [`sql/init.sql`](sql/
 | POST | `/tasks/` | Создать задачу (нужен JWT) |
 | POST | `/submissions/` | Отправить решение (нужен JWT) |
 | GET | `/submissions/{id}` | Статус и результат решения (нужен JWT, только автор) |
+| GET | `/chat/messages` | История группового чата (нужен JWT, параметры `limit`, `before_id`) |
+| WS | `/ws/chat?token=<JWT>` | Групповой чат в реальном времени ([протокол](docs/CHAT_PROTOCOL.md)) |
 
 После запуска интерактивная документация доступна по адресу: `http://localhost:8000/docs`
 
@@ -91,7 +93,7 @@ SQL-скрипты для генерации таблиц: [`sql/init.sql`](sql/
 ### Как пользоваться Swagger UI
 
 1. Запустить сервер (`uvicorn main:app --reload`) и открыть `http://localhost:8000/docs`.
-2. Эндпоинты сгруппированы по тегам: `auth`, `users`, `tasks`, `submissions`. Раскройте нужный эндпоинт, чтобы увидеть описание, параметры, схему тела запроса и возможные коды ответов.
+2. Эндпоинты сгруппированы по тегам: `auth`, `users`, `tasks`, `submissions`, `chat`. Раскройте нужный эндпоинт, чтобы увидеть описание, параметры, схему тела запроса и возможные коды ответов.
 3. Нажмите **Try it out**, заполните поля (в телах запросов подставлены примеры) и нажмите **Execute**. Ниже появятся curl-команда, код и тело ответа.
 4. Для защищенных эндпоинтов (например, `GET /auth/me`):
    1. выполните `POST /auth/register`, затем `POST /auth/login`;
@@ -144,6 +146,15 @@ uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
 Сервер запускается с `--host 0.0.0.0`, порт 8000 открывается в брандмауэре, клиент указывает адрес сервера в `VITE_API_URL`. Машины объединены VPN (Tailscale). Подробная пошаговая инструкция: [NETWORK.md в репозитории frontend](https://github.com/YTAlexVid/clowncode-frontend/blob/main/docs/NETWORK.md). CORS настраивается переменной `CORS_ORIGINS`.
 
+## Групповой чат
+
+Чат поддержки работает на WebSocket: клиент подключается к `ws://<host>:8000/ws/chat?token=<JWT>`, сообщения рассылаются всем, кто online, и сохраняются в таблицу `chat_messages`. При открытии страницы клиент загружает историю запросом `GET /chat/messages` (последние 50 сообщений, `before_id` для подгрузки старых).
+
+- Протокол кадров (`presence`, `user_joined`, `user_left`, `message`, `error`) и коды закрытия: [docs/CHAT_PROTOCOL.md](docs/CHAT_PROTOCOL.md).
+- Описание HTTP-эндпоинта истории: [docs/API_DESCRIPTION.md](docs/API_DESCRIPTION.md#чат-chat-и-wschat).
+- В Swagger UI виден только `GET /chat/messages` (тег `chat`), WebSocket Swagger не показывает.
+- Проверить вручную: войти через `POST /auth/login`, открыть два клиента на `/ws/chat?token=...` и отправить `{"type": "message", "text": "hi"}`.
+
 ## Каталог задач и проверка решений
 
 - `GET /tasks/` отдает каталог из БД. Стартовые данные загружает `python scripts/seed_tasks.py` (идемпотентно: новые задачи добавляются, у существующих обновляются условие, примеры, ограничения и шаблоны кода). Задачи описаны в `scripts/task_catalog.py` в стиле LeetCode: условие, примеры с пояснениями, ограничения и шаблон решения на Python, JavaScript, Java и C++ с сигнатурой под конкретную задачу.
@@ -157,7 +168,7 @@ uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 pytest tests/ -v
 ```
 
-В наборе: unit-тесты сервисов (включая параметризованные), интеграционные тесты `/auth`, `/tasks`, `/submissions` через TestClient на SQLite (`tests/test_integration_tasks.py`).
+В наборе: unit-тесты сервисов (включая параметризованные), интеграционные тесты `/auth`, `/tasks`, `/submissions` через TestClient на SQLite (`tests/test_integration_tasks.py`), тесты чата: unit-тесты `ConnectionManager` и `ChatService` на поддельном WebSocket (`tests/test_connection_manager.py`, `tests/test_chat_service.py`), интеграционные тесты `/ws/chat` через `TestClient.websocket_connect` (`tests/test_chat_ws.py`) и `GET /chat/messages` (`tests/test_chat_history.py`).
 
 ## Ссылки
 
