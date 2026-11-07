@@ -40,6 +40,7 @@ class ChatService:
         became_online = await self.manager.connect(websocket, user)
         await self.manager.send_personal(websocket, self._presence_payload())
         if became_online:
+            logger.info(f"Chat join: user id={user.user_id} is online, online users={len(self.manager.online_users())}")
             await self.manager.broadcast(
                 {
                     "type": "user_joined",
@@ -54,6 +55,7 @@ class ChatService:
         """Отключает пользователя и сообщает остальным, если он ушел полностью."""
         went_offline = self.manager.disconnect(websocket)
         if went_offline:
+            logger.info(f"Chat leave: user id={user.user_id} is offline, online users={len(self.manager.online_users())}")
             await self.manager.broadcast(
                 {
                     "type": "user_left",

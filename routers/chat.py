@@ -75,6 +75,7 @@ async def chat_endpoint(
                 try:
                     data = await websocket.receive_json()
                 except ValueError:  # пришел не JSON: сообщаем об ошибке, соединение не рвем
+                    logger.warning(f"WS bad frame from user id={chat_user.user_id}: not a JSON")
                     await manager.send_personal(websocket, {"type": "error", "detail": "Invalid JSON"})
                     continue
                 await _handle_incoming(service, manager, websocket, chat_user, data)
@@ -95,12 +96,14 @@ async def _handle_incoming(
 ) -> None:
     """Разбирает одно входящее сообщение клиента: {"type": "message", "text": "..."}."""
     if not isinstance(data, dict) or data.get("type") != "message":
+        logger.warning(f"WS unknown message type from user id={user.user_id}")
         await manager.send_personal(websocket, {"type": "error", "detail": "Unknown message type"})
         return
     try:
         payload = ChatMessageCreate(text=data.get("text", ""))
         await service.send_message(user, payload.text)
     except ValidationError:
+        logger.warning(f"WS invalid message from user id={user.user_id}: text must be 1-1000 characters")
         await manager.send_personal(websocket, {"type": "error", "detail": "Message must be 1-1000 characters"})
     except EmptyMessageError:
         await manager.send_personal(websocket, {"type": "error", "detail": "Message is empty"})
