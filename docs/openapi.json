@@ -629,6 +629,78 @@
           }
         }
       }
+    },
+    "/chat/messages": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "История чата",
+        "description": "Последние сообщения группового чата от старых к новым. Клиент запрашивает историю при открытии страницы, а новые сообщения получает по WebSocket `/ws/chat`. Для подгрузки более старых сообщений передайте `before_id` (id самого старого из уже загруженных). Нужен JWT.",
+        "operationId": "get_chat_history_chat_messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Сколько сообщений вернуть",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Сколько сообщений вернуть"
+          },
+          {
+            "name": "before_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Вернуть только сообщения с id меньше этого",
+              "title": "Before Id"
+            },
+            "description": "Вернуть только сообщения с id меньше этого"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageResponse"
+                  },
+                  "title": "Response Get Chat History Chat Messages Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "422": {
+            "description": "Ошибка валидации входных данных"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1201,6 +1273,52 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ChatMessageResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id",
+            "examples": [
+              1
+            ]
+          },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "examples": [
+              "alex"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "examples": [
+              "Hello, I need help"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "username",
+          "text",
+          "created_at"
+        ],
+        "title": "ChatMessageResponse"
       }
     },
     "securitySchemes": {
@@ -1226,6 +1344,10 @@
     {
       "name": "submissions",
       "description": "Отправка решений и результат проверки (JWT, проверка - учебная заглушка)."
+    },
+    {
+      "name": "chat",
+      "description": "История группового чата `GET /chat/messages` (JWT). Сам чат работает на WebSocket `/ws/chat?token=<JWT>`, в Swagger UI он не отображается, протокол описан в docs/CHAT_PROTOCOL.md."
     }
   ]
 }
