@@ -69,7 +69,10 @@ async def chat_endpoint(
 
         chat_user = ChatUser(user_id=user.id, username=user.username)
         service = ChatService(SqlAlchemyChatMessageRepository(db), manager)
-        await service.join(websocket, chat_user)
+        try:
+            await service.join(websocket, chat_user)
+        except Exception:  # клиент закрыл соединение, пока шло подключение: сервис уже убрал сокет
+            return
         try:
             while True:
                 try:

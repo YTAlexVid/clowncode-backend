@@ -100,3 +100,21 @@ def test_leave_with_another_tab_open_sends_nothing(service):
     before = len(alex_ws.sent)
     run(service.leave(ann_first, ANN))
     assert len(alex_ws.sent) == before
+
+
+def test_join_with_connection_closed_during_handshake_leaves_no_ghost(service):
+    """Клиент закрыл соединение сразу после подключения: сокет не должен остаться в менеджере."""
+    with pytest.raises(RuntimeError):
+        run(service.join(FakeWebSocket(broken=True), ALEX))
+    assert service.manager.connections_count == 0
+    assert not service.manager.is_online(ALEX.user_id)
+
+
+def test_user_joined_is_sent_after_a_failed_handshake_of_another_connection(service):
+    """Регрессия: «призрачное» подключение раньше скрывало вход пользователя (не приходил user_joined)."""
+    alex_ws, ann_ws = FakeWebSocket(), FakeWebSocket()
+    run(service.join(alex_ws, ALEX))
+    with pytest.raises(RuntimeError):
+        run(service.join(FakeWebSocket(broken=True), ANN))
+    run(service.join(ann_ws, ANN))
+    assert alex_ws.sent[-1] == {"type": "user_joined", "user_id": 2, "username": "ann", "online": 2}

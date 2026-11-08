@@ -38,7 +38,14 @@ class ChatService:
     async def join(self, websocket: WebSocket, user: ChatUser) -> None:
         """Подключает пользователя: присылает ему список online и сообщает остальным."""
         became_online = await self.manager.connect(websocket, user)
-        await self.manager.send_personal(websocket, self._presence_payload())
+        try:
+            await self.manager.send_personal(websocket, self._presence_payload())
+        except Exception:
+            # клиент закрыл соединение сразу после подключения: убираем сокет, иначе он останется
+            # «призрачным» подключением, пользователь будет считаться online и другие не получат user_joined
+            self.manager.disconnect(websocket)
+            logger.warning(f"Chat join aborted: user id={user.user_id} closed the connection during handshake")
+            raise
         if became_online:
             logger.info(f"Chat join: user id={user.user_id} is online, online users={len(self.manager.online_users())}")
             await self.manager.broadcast(
