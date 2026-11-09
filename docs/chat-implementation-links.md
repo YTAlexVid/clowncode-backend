@@ -21,10 +21,10 @@
 |---|---|
 | [routers/chat.py](https://github.com/YTAlexVid/clowncode-backend/blob/main/routers/chat.py) | WebSocket `/ws/chat` с проверкой JWT (BE-007.2) и `GET /chat/messages` (BE-007.5) |
 | [dependencies.py](https://github.com/YTAlexVid/clowncode-backend/blob/main/dependencies.py) | Зависимости чата: менеджер подключений, фабрика сессий, сервис истории |
-| [docs/CHAT_PROTOCOL.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/CHAT_PROTOCOL.md) | Протокол WebSocket: кадры клиента и сервера, ошибки, коды закрытия (doc-007.1) |
-| [docs/API_DESCRIPTION.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/API_DESCRIPTION.md) | Описание `GET /chat/messages` и `/ws/chat` (doc-007.2) |
-| [docs/openapi.json](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/openapi.json) | OpenAPI-схема с эндпоинтом истории чата (doc-007.2) |
-| [docs/LOGGING.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/LOGGING.md) | Раздел «События чата»: что и на каком уровне пишется в лог (env-007.1) |
+| [docs/chat-protocol.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/chat-protocol.md) | Протокол WebSocket: кадры клиента и сервера, ошибки, коды закрытия (doc-007.1) |
+| [docs/api-description.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/api-description.md) | Описание `GET /chat/messages` и `/ws/chat` (doc-007.2) |
+| [api/openapi.json](https://github.com/YTAlexVid/clowncode-backend/blob/main/api/openapi.json) | OpenAPI-схема с эндпоинтом истории чата (doc-007.2) |
+| [docs/logging.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/logging.md) | Раздел «События чата»: что и на каком уровне пишется в лог (env-007.1) |
 
 
 ## Backend: тесты
