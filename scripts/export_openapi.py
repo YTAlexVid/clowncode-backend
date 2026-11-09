@@ -68,7 +68,7 @@ RESPONSE_EXAMPLES = {
         {"id": 1, "user_id": 1, "username": "alex", "text": "Привет!", "created_at": "2026-10-20T10:20:00"}
     ],
     ("post", "/submissions/", "201"): {
-        "id": 1, "task_id": 1, "user_id": 1, "language": "python", "status": "Accepted",
+        "id": 1, "task_id": 1, "user_id": 1, "language": "python", "status": "accepted",
         "submitted_at": "2026-10-20T10:30:00", "passed": 2, "total": 2, "runtime_ms": 12,
         "tests": [{"name": "Test 1", "passed": True, "expected": "[0, 1]", "actual": "[0, 1]"}],
     },
