@@ -9,7 +9,7 @@
 | Swagger UI (интерактивная документация) | `http://localhost:8000/docs` |
 | ReDoc (чтение без возможности отправки запросов) | `http://localhost:8000/redoc` |
 | OpenAPI-схема (JSON) | `http://localhost:8000/openapi.json` |
-| Копия схемы в репозитории | [`api/openapi.json`](../api/openapi.json) |
+| Копия схемы в репозитории | [`api/openapi.yaml`](../api/openapi.yaml) |
 
 ## Как пользоваться Swagger UI
 
@@ -25,9 +25,9 @@
 
 ## Как использовать сгенерированную схему
 
-- **Обновить `api/openapi.json`** после изменения API: `python scripts/export_openapi.py`.
+- **Обновить `api/openapi.yaml`** после изменения API: `python scripts/export_openapi.py`.
 - **Импортировать в Postman или Insomnia**: Import → File (или Link `http://localhost:8000/openapi.json`). Будет создана коллекция со всеми запросами.
-- **Сгенерировать клиент**: например, `npx openapi-typescript api/openapi.json -o src/api/schema.ts` (типы для frontend) или `openapi-generator-cli generate -i api/openapi.json -g typescript-axios -o generated`.
+- **Сгенерировать клиент**: например, `npx openapi-typescript api/openapi.yaml -o src/api/schema.ts` (типы для frontend) или `openapi-generator-cli generate -i api/openapi.yaml -g typescript-axios -o generated`.
 - **Описание в коде**: для нового эндпоинта достаточно задать `summary`, `description`, `response_model` и `responses` в декораторе роутера, после перезапуска он появится в Swagger UI.
 
 ![Swagger UI](img/swagger-ui.png)
