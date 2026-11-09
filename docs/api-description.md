@@ -303,7 +303,7 @@ Authorization: Bearer <token>
 
 ## Чат `/chat` и `/ws/chat`
 
-Групповой чат: сообщения пишутся по WebSocket, а история загружается обычным HTTP-запросом. Протокол WebSocket-кадров подробно описан в [CHAT_PROTOCOL.md](CHAT_PROTOCOL.md).
+Групповой чат: сообщения пишутся по WebSocket, а история загружается обычным HTTP-запросом. Протокол WebSocket-кадров подробно описан в [chat-protocol.md](chat-protocol.md).
 
 ### GET /chat/messages
 История чата: последние сообщения от старых к новым. 🔒 Требует авторизации.
@@ -357,7 +357,7 @@ JWT берется из `POST /auth/login`. Если токена нет или 
 {"type": "message", "text": "Hello, I need help"}
 ```
 
-**Сервер присылает** (типы кадров): `presence` (кто online, только подключившемуся), `user_joined`, `user_left`, `message` (сообщение всем online) и `error` (только отправителю). Формат каждого кадра, коды закрытия и пример клиента: [CHAT_PROTOCOL.md](CHAT_PROTOCOL.md).
+**Сервер присылает** (типы кадров): `presence` (кто online, только подключившемуся), `user_joined`, `user_left`, `message` (сообщение всем online) и `error` (только отправителю). Формат каждого кадра, коды закрытия и пример клиента: [chat-protocol.md](chat-protocol.md).
 
 Ограничения: текст сообщения 1-1000 символов, пробелы по краям обрезаются.
 
