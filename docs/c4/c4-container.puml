@@ -1,0 +1,26 @@
+@startuml c4-container
+!include <C4/C4_Container>
+title ИС «ClownCode» — уровень 2: контейнеры
+
+AddElementTag("planned", $borderStyle=DashedLine(), $legendText="появится в следующих релизах")
+
+Person(user, "Пользователь", "Гость, авторизованный пользователь, администратор")
+
+System_Boundary(clowncode, "ИС «ClownCode»") {
+  Container(spa, "Веб-клиент", "JavaScript, React 18, Vite", "Интерфейс: каталог, редактор кода, профиль, чат; исполняется в браузере")
+  Container(web, "Веб-сервер", "nginx 1.27", "Раздаёт сборку клиента, проксирует /api и /api/ws на сервер")
+  Container(api, "API-сервер", "Python 3.12, FastAPI 0.111", "Аутентификация, каталог задач, решения, чат (REST и WebSocket)")
+  ContainerDb(db, "База данных", "PostgreSQL 15", "Пользователи, задачи, решения, сообщения чата")
+}
+
+System_Ext(judge, "Judge0", "Проверка кода", $tags="planned")
+
+Rel(user, web, "Открывает приложение", "HTTPS")
+Rel(web, spa, "Доставляет в браузер", "HTTPS")
+Rel(spa, web, "Вызывает API и открывает чат", "JSON/HTTPS, WebSocket")
+Rel(web, api, "Проксирует /api", "HTTP :8000")
+Rel(api, db, "Читает и пишет", "SQL, psycopg2")
+Rel(api, judge, "Отправляет решение на проверку", "HTTPS/JSON", $tags="planned")
+
+SHOW_LEGEND()
+@enduml
