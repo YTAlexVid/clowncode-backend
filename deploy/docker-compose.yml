@@ -28,6 +28,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:?задайте SECRET_KEY в deploy/.env}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: "*"
+      ROOT_PATH: /api
     depends_on:
       db:
         condition: service_healthy

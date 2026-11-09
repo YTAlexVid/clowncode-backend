@@ -30,6 +30,8 @@ app = FastAPI(
                 "(кнопка **Authorize** в Swagger UI).",
     version="0.3.0",
     openapi_tags=TAGS_METADATA,
+    # За nginx сервер доступен под префиксом /api (в Compose ROOT_PATH=/api): Swagger UI берёт схему с /api/openapi.json
+    root_path=os.getenv("ROOT_PATH", ""),
 )
 
 # CORS: клиент (Vite, порт 5173) может работать на другой машине.
