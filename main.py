@@ -19,7 +19,7 @@ TAGS_METADATA = [
     {"name": "users", "description": "CRUD пользователей."},
     {"name": "tasks", "description": "Каталог задач: список с фильтрами, задача по id, создание (JWT)."},
     {"name": "submissions", "description": "Отправка решений и результат проверки (JWT, проверка - учебная заглушка)."},
-    {"name": "chat", "description": "История группового чата `GET /chat/messages` (JWT). Сам чат работает на WebSocket `/ws/chat?token=<JWT>`, в Swagger UI он не отображается, протокол описан в docs/CHAT_PROTOCOL.md."},
+    {"name": "chat", "description": "История группового чата `GET /chat/messages` (JWT). Сам чат работает на WebSocket `/ws/chat?token=<JWT>`, в Swagger UI он не отображается, протокол описан в docs/chat-protocol.md."},
 ]
 
 app = FastAPI(
