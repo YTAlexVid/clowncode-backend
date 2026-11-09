@@ -8,10 +8,12 @@ from database import SessionLocal, get_db
 from logging_config import logger
 from models.user import User
 from routers.errors import INVALID_TOKEN
+from repositories.chat_message_repository import SqlAlchemyChatMessageRepository
 from repositories.submission_repository import SqlAlchemySubmissionRepository
 from repositories.task_repository import SqlAlchemyTaskRepository
 from repositories.user_repository import SqlAlchemyUserRepository
 from services.auth_service import AuthService
+from services.chat_history_service import ChatHistoryService
 from services.connection_manager import ConnectionManager
 from services.exceptions import InvalidTokenError
 from services.judge import PlaceholderJudge
@@ -61,6 +63,10 @@ def get_current_user(
     except InvalidTokenError as exc:
         logger.warning("Protected endpoint called with invalid or expired token")
         raise unauthorized from exc
+
+
+def get_chat_history_service(db: Session = Depends(get_db)) -> ChatHistoryService:
+    return ChatHistoryService(SqlAlchemyChatMessageRepository(db))
 
 
 # Один менеджер на процесс: хранит все активные WebSocket-подключения чата

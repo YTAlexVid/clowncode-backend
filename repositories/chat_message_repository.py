@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -25,7 +25,10 @@ class SqlAlchemyChatMessageRepository(IChatMessageRepository):
         self.db.refresh(message)
         return message
 
-    def list_recent(self, limit: int = 50) -> List[ChatMessage]:
-        logger.debug(f"DB query: chat_messages ORDER BY id DESC LIMIT {limit}")
-        rows = self.db.query(ChatMessage).order_by(ChatMessage.id.desc()).limit(limit).all()
+    def list_recent(self, limit: int = 50, before_id: Optional[int] = None) -> List[ChatMessage]:
+        logger.debug(f"DB query: chat_messages before_id={before_id} ORDER BY id DESC LIMIT {limit}")
+        query = self.db.query(ChatMessage)
+        if before_id is not None:
+            query = query.filter(ChatMessage.id < before_id)
+        rows = query.order_by(ChatMessage.id.desc()).limit(limit).all()
         return list(reversed(rows))  # от старых к новым
