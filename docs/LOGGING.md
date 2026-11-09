@@ -34,6 +34,21 @@
 - **dependencies / security** (авторизация): WARNING при плохом токене, DEBUG при выдаче токена. Пароли и токены в логи не пишутся.
 - **main.py** (сквозное): middleware логирует каждый запрос, обработчик исключений пишет CRITICAL.
 
+## События чата
+
+Групповой чат (`/ws/chat`, `GET /chat/messages`) пишет в тот же лог. Тексты сообщений и токены в логи не попадают, только id пользователя и размеры.
+
+| Уровень | Событие | Где |
+|---|---|---|
+| INFO | Подключение и отключение WebSocket, число соединений | `services/connection_manager.py` |
+| INFO | Пользователь стал online / ушел (`Chat join`, `Chat leave`), число online | `services/chat_service.py` |
+| INFO | Сообщение сохранено и доставлено N клиентам | `services/chat_service.py` |
+| DEBUG | Рассылка события (`type`, сколько доставлено), запрос истории | `services/connection_manager.py`, `services/chat_history_service.py` |
+| WARNING | Подключение без токена или с неверным токеном (код 4401) | `routers/chat.py` |
+| WARNING | Пустое или слишком длинное сообщение, не-JSON кадр, неизвестный тип кадра | `services/chat_service.py`, `routers/chat.py` |
+| WARNING | Не удалось записать в сокет, подключение удалено из рассылки | `services/connection_manager.py` |
+| ERROR | Ошибка записи сообщения в БД с откатом транзакции | `repositories/chat_message_repository.py` |
+
 ## Проверка
 
 ```bash
