@@ -23,7 +23,7 @@
 | [dependencies.py](https://github.com/YTAlexVid/clowncode-backend/blob/main/dependencies.py) | Зависимости чата: менеджер подключений, фабрика сессий, сервис истории |
 | [docs/chat-protocol.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/chat-protocol.md) | Протокол WebSocket: кадры клиента и сервера, ошибки, коды закрытия (doc-007.1) |
 | [docs/api-description.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/api-description.md) | Описание `GET /chat/messages` и `/ws/chat` (doc-007.2) |
-| [api/openapi.json](https://github.com/YTAlexVid/clowncode-backend/blob/main/api/openapi.json) | OpenAPI-схема с эндпоинтом истории чата (doc-007.2) |
+| [api/openapi.yaml](https://github.com/YTAlexVid/clowncode-backend/blob/main/api/openapi.yaml) | OpenAPI-схема с эндпоинтом истории чата (doc-007.2) |
 | [docs/logging.md](https://github.com/YTAlexVid/clowncode-backend/blob/main/docs/logging.md) | Раздел «События чата»: что и на каком уровне пишется в лог (env-007.1) |
 
 
