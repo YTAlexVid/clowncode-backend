@@ -4,6 +4,7 @@ import time
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 import logging_config  # noqa: F401 — инициализирует обработчики loguru
 from database import Base, engine
@@ -73,3 +74,21 @@ app.include_router(chat.router)
 @app.get("/", tags=["health"], summary="Проверка работоспособности")
 def root():
     return {"message": "ClownCode API is running"}
+
+
+@app.get(
+    "/health",
+    tags=["health"],
+    summary="Состояние сервиса и базы данных",
+    responses={503: {"description": "База данных недоступна", "content": {"application/json": {"example": {"status": "DOWN"}}}}},
+)
+def health():
+    """Возвращает 200 `{"status": "UP"}`, если сервер отвечает и база данных доступна
+    (выполняется `SELECT 1`), иначе 503 `{"status": "DOWN"}`. Авторизация не требуется."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:  # noqa: BLE001 — любая ошибка подключения означает DOWN
+        logger.warning(f"Health check failed: {exc.__class__.__name__}")
+        return JSONResponse(status_code=503, content={"status": "DOWN"})
+    return {"status": "UP"}
