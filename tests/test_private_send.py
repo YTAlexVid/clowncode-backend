@@ -30,7 +30,7 @@ def test_private_message_goes_only_to_recipient():
             message.id = 1
             message.created_at = datetime(2026, 1, 1)
             return message
-        repo = SimpleNamespace(add=save)
+        repo = SimpleNamespace(add=save, mark_delivered=lambda message: None)
         users = SimpleNamespace(get_by_id=lambda user_id: object() if user_id == 2 else None)
         service = ChatService(None, manager)
         result = await service.send_private(ChatUser(1, "sender"), 2, " hello ", repo, users)
