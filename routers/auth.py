@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from database import get_db
 
 from dependencies import get_auth_service, get_current_user, get_user_service
 from logging_config import logger
@@ -9,6 +11,7 @@ from schemas.user import UserCreate, UserResponse
 from services.auth_service import AuthService
 from services.exceptions import InvalidCredentialsError, UserAlreadyExistsError
 from services.user_service import UserService
+from services.email_service import EmailService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -22,10 +25,12 @@ router = APIRouter(prefix="/auth", tags=["auth"])
                 "и никогда не возвращается в ответе.",
     responses={400: {"description": USER_EXISTS}, 422: ERR_VALIDATION},
 )
-def register(user_data: UserCreate, service: UserService = Depends(get_user_service)):
+def register(user_data: UserCreate, service: UserService = Depends(get_user_service), db: Session = Depends(get_db)):
     logger.info(f"POST /auth/register username={user_data.username}")
     try:
-        return service.create_user(user_data)
+        user = service.create_user(user_data)
+        EmailService(db).issue_verification(user)
+        return user
     except UserAlreadyExistsError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=USER_EXISTS) from exc
 
