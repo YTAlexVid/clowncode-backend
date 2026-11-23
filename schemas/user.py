@@ -21,4 +21,5 @@ class UserResponse(BaseModel):
     id: int = Field(..., examples=[1])
     username: str = Field(..., examples=["alex"])
     email: str = Field(..., examples=["alex@example.com"])
+    role: str = "user"
     created_at: datetime

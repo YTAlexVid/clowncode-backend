@@ -23,7 +23,7 @@ class AuthService:
             logger.warning(f"Failed login for email: {data.email}")
             raise InvalidCredentialsError()
         logger.info(f"User logged in: id={user.id}")
-        return create_access_token(user.id)
+        return create_access_token(user.id, role=user.role or "user")
 
     def get_user_by_token(self, token: str) -> User:
         try:
