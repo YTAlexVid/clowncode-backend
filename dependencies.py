@@ -39,7 +39,7 @@ def get_submission_service(db: Session = Depends(get_db)) -> SubmissionService:
     return SubmissionService(
         SqlAlchemySubmissionRepository(db),
         SqlAlchemyTaskRepository(db),
-        PlaceholderJudge() if os.getenv('JUDGE_MODE', 'docker') == 'placeholder' else DockerJudge(),
+        DockerJudge() if os.getenv('JUDGE_MODE', 'placeholder') == 'docker' else PlaceholderJudge(),
     )
 
 

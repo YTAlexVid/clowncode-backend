@@ -9,7 +9,8 @@ The backend process needs a Docker CLI and access to a Docker daemon. The standa
 backend image does not provide that access: provision a dedicated judge host/daemon before
 enabling it in deployment. Do not expose a privileged host Docker socket to an untrusted client.
 Docker containers are not a complete security boundary; use a hardened isolated worker or VM
-for public deployment. For existing tests and demos set `JUDGE_MODE=placeholder`. The real
+for public deployment. The default is the existing placeholder. Set `JUDGE_MODE=docker` on
+a dedicated judge host after provisioning Docker and the image. The real
 judge supports Python only and requires test cases on each task.
 
 Run the real-container checks with `JUDGE_INTEGRATION=1 JUDGE_MODE=docker pytest tests/test_docker_judge.py`.
