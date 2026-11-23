@@ -6,7 +6,7 @@ from dependencies import get_auth_service, get_current_user, get_user_service
 from logging_config import logger
 from models.user import User
 from routers.errors import BAD_CREDENTIALS, ERR_UNAUTHORIZED, ERR_VALIDATION, USER_EXISTS
-from schemas.auth import LoginRequest, TokenResponse
+from schemas.auth import ChangeEmailRequest, LoginRequest, TokenResponse
 from schemas.user import UserCreate, UserResponse
 from services.auth_service import AuthService
 from services.exceptions import InvalidCredentialsError, UserAlreadyExistsError
@@ -65,4 +65,31 @@ def login(data: LoginRequest, service: AuthService = Depends(get_auth_service)):
 )
 def me(current_user: User = Depends(get_current_user)):
     logger.debug(f"GET /auth/me user_id={current_user.id}")
+    return current_user
+
+
+@router.get("/verify-email")
+def verify_email(token: str, db: Session = Depends(get_db)):
+    if not EmailService(db).verify(token):
+        raise HTTPException(status_code=400, detail="Invalid or expired verification token")
+    return {"verified": True}
+
+
+@router.post("/resend-verification")
+def resend_verification(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not current_user.email_verified:
+        EmailService(db).issue_verification(current_user)
+    return {"sent": True}
+
+
+@router.put("/email", response_model=UserResponse)
+def change_email(data: ChangeEmailRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    existing = db.query(User).filter(User.email == data.email, User.id != current_user.id).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already in use")
+    current_user.email = data.email
+    current_user.email_verified = False
+    db.commit()
+    db.refresh(current_user)
+    EmailService(db).issue_verification(current_user)
     return current_user

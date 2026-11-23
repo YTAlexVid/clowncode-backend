@@ -8,6 +8,7 @@ from email.message import EmailMessage
 from urllib.parse import urlencode
 
 from models.email_token import EmailToken
+from models.user import User
 
 
 def token_hash(token: str) -> str:
@@ -36,3 +37,16 @@ class EmailService:
                 smtp.send_message(message)
         else:
             print(f"Development verification link for {user.email}: {link}")
+
+    def verify(self, token: str) -> bool:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        row = self.db.query(EmailToken).filter_by(token_hash=token_hash(token)).with_for_update().first()
+        if row is None or row.used_at is not None or row.expires_at <= now:
+            return False
+        user = self.db.query(User).filter_by(id=row.user_id).first()
+        if user is None or user.email != row.email:
+            return False
+        user.email_verified = True
+        row.used_at = now
+        self.db.commit()
+        return True

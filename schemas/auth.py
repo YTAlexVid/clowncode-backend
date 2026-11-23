@@ -9,3 +9,7 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str = Field(..., description="JWT для заголовка Authorization: Bearer")
     token_type: str = Field("bearer", examples=["bearer"])
+
+
+class ChangeEmailRequest(BaseModel):
+    email: EmailStr
