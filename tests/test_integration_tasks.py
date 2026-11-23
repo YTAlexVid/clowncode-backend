@@ -218,3 +218,17 @@ def test_foreign_submission_is_hidden():
 def test_submission_not_found_is_404():
     headers = auth_header()
     assert client.get("/submissions/999", headers=headers).status_code == 404
+
+
+def test_history_and_stats_are_filtered_to_the_current_user():
+    task_id = _task_id()
+    owner = auth_header(USER)
+    stranger = auth_header(OTHER)
+    client.post('/submissions/', json={'task_id': task_id, 'language': 'python', 'code': GOOD_CODE}, headers=owner)
+    client.post('/submissions/', json={'task_id': task_id, 'language': 'java', 'code': 'TODO'}, headers=owner)
+    client.post('/submissions/', json={'task_id': task_id, 'language': 'python', 'code': GOOD_CODE}, headers=stranger)
+    history = client.get('/submissions/me/history?status=accepted&language=python', headers=owner).json()
+    assert history['total'] == 1
+    assert len(history['items']) == 1
+    stats = client.get('/submissions/me/stats', headers=owner).json()
+    assert stats == {'total': 2, 'accepted': 1, 'solved_tasks': 1, 'success_rate': 0.5}
