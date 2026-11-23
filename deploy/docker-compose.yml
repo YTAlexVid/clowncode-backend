@@ -23,6 +23,8 @@ services:
     build:
       context: ..
     restart: unless-stopped
+    volumes:
+      - media-data:/app/media
     environment:
       DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/clowncode
       SECRET_KEY: ${SECRET_KEY:?задайте SECRET_KEY в deploy/.env}
@@ -46,3 +48,4 @@ services:
 
 volumes:
   db-data:
+  media-data:
