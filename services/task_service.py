@@ -19,9 +19,16 @@ class TaskService:
         topic: Optional[str] = None,
         skip: int = 0,
         limit: int = 100,
+        search: Optional[str] = None,
+        solved_by: Optional[int] = None,
+        sort: str = 'id',
     ) -> List[Task]:
         logger.debug(f"Fetching tasks: difficulty={difficulty} topic={topic} skip={skip} limit={limit}")
-        return self.repository.list(difficulty=difficulty, topic=topic, skip=skip, limit=limit)
+        options = dict(difficulty=difficulty, topic=topic, skip=skip, limit=limit)
+        if search is not None: options['search'] = search
+        if solved_by is not None: options['solved_by'] = solved_by
+        if sort != 'id': options['sort'] = sort
+        return self.repository.list(**options)
 
     def get_task(self, task_id: int) -> Task:
         logger.debug(f"Fetching task id={task_id}")
@@ -30,6 +37,15 @@ class TaskService:
             logger.warning(f"Task not found: id={task_id}")
             raise TaskNotFoundError()
         return task
+
+    def update_task(self, task_id: int, data: TaskCreate) -> Task:
+        task = self.get_task(task_id)
+        for key, value in data.model_dump().items():
+            setattr(task, key, value)
+        return self.repository.update(task)
+
+    def delete_task(self, task_id: int) -> None:
+        self.repository.delete(self.get_task(task_id))
 
     def create_task(self, data: TaskCreate, author_id: int) -> Task:
         logger.info(f"Creating task: {data.title} (author id={author_id})")
