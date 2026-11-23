@@ -1,9 +1,9 @@
 from logging_config import logger
-from models.submission import Submission
+from models.submission import Submission, SubmissionResult
 from repositories.interfaces import ISubmissionRepository, ITaskRepository
 from schemas.submission import SubmissionCreate
 from services.exceptions import SubmissionNotFoundError, TaskNotFoundError
-from services.judge import IJudge, JudgeResult
+from services.judge import IJudge, JudgeResult, TestCaseResult
 
 
 class SubmissionService:
@@ -37,6 +37,8 @@ class SubmissionService:
             code=data.code,
             language=data.language,
             status=result.status,
+            results=[SubmissionResult(name=t.name, passed=t.passed, expected=t.expected, actual=t.actual,
+                                      runtime_ms=result.runtime_ms) for t in result.tests],
         )
         submission = self.submissions.add(submission)
         logger.info(f"Submission id={submission.id} judged: {result.status} ({result.passed}/{result.total})")
@@ -49,6 +51,12 @@ class SubmissionService:
         if submission is None or submission.user_id != user_id:
             logger.warning(f"Submission not found or foreign: id={submission_id} user={user_id}")
             raise SubmissionNotFoundError()
-        task = self.tasks.get_by_id(submission.task_id)
-        result: JudgeResult = self.judge.evaluate(task, submission.language, submission.code)
+        if submission.results:
+            result = JudgeResult(status=submission.status, runtime_ms=submission.results[0].runtime_ms,
+                                 tests=[TestCaseResult(name=t.name, passed=t.passed, expected=t.expected, actual=t.actual)
+                                        for t in submission.results])
+        else:
+            # Submissions created before this migration have no stored results.
+            task = self.tasks.get_by_id(submission.task_id)
+            result = self.judge.evaluate(task, submission.language, submission.code)
         return submission, result
