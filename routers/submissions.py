@@ -55,6 +55,10 @@ def create_submission(
         submission, result = service.create_submission(data, current_user.id)
     except TaskNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TASK_NOT_FOUND) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail='Judge unavailable') from exc
     return _to_response(submission, result)
 
 

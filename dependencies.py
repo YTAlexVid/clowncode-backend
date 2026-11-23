@@ -1,4 +1,5 @@
 from typing import Optional
+import os
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -17,6 +18,7 @@ from services.chat_history_service import ChatHistoryService
 from services.connection_manager import ConnectionManager
 from services.exceptions import InvalidTokenError
 from services.judge import PlaceholderJudge
+from services.docker_judge import DockerJudge
 from services.submission_service import SubmissionService
 from services.task_service import TaskService
 from services.user_service import UserService
@@ -37,7 +39,7 @@ def get_submission_service(db: Session = Depends(get_db)) -> SubmissionService:
     return SubmissionService(
         SqlAlchemySubmissionRepository(db),
         SqlAlchemyTaskRepository(db),
-        PlaceholderJudge(),
+        PlaceholderJudge() if os.getenv('JUDGE_MODE', 'docker') == 'placeholder' else DockerJudge(),
     )
 
 
