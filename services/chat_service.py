@@ -4,6 +4,8 @@ from fastapi import WebSocket
 
 from logging_config import logger
 from models.chat_message import ChatMessage
+from models.private_message import PrivateMessage
+from schemas.private_message import PrivateMessageResponse
 from repositories.interfaces import IChatMessageRepository
 from schemas.chat import MAX_MESSAGE_LENGTH, ChatMessageResponse
 from services.connection_manager import ChatUser, ConnectionManager
@@ -30,6 +32,19 @@ class ChatService:
         delivered = await self.manager.broadcast(payload)
         logger.info(f"Chat message id={message.id} from user id={user.user_id} delivered to {delivered} clients")
         return message
+
+    async def send_private(self, user: ChatUser, recipient_id: int, text: str, private_repo, users):
+        clean = text.strip()
+        if not clean:
+            raise EmptyMessageError()
+        if len(clean) > MAX_MESSAGE_LENGTH:
+            raise MessageTooLongError()
+        if users.get_by_id(recipient_id) is None:
+            raise ValueError("Recipient not found")
+        message = private_repo.add(PrivateMessage(sender_id=user.user_id, recipient_id=recipient_id, text=clean))
+        payload = {"type": "private_message", **PrivateMessageResponse.model_validate(message).model_dump(mode="json")}
+        await self.manager.send_to_user(recipient_id, payload)
+        return payload
 
     def _presence_payload(self) -> Dict[str, Any]:
         users = [{"user_id": u.user_id, "username": u.username} for u in self.manager.online_users()]
