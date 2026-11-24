@@ -5,6 +5,8 @@ from sqlalchemy.orm import sessionmaker
 
 from main import app
 from database import Base, get_db
+from dependencies import get_current_user
+from types import SimpleNamespace
 
 # In-memory SQLite for tests
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
@@ -29,6 +31,13 @@ client = TestClient(app)
 def clear_db():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    previous = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=999, role='admin')
+    yield
+    if previous is None:
+        app.dependency_overrides.pop(get_current_user, None)
+    else:
+        app.dependency_overrides[get_current_user] = previous
 
 
 def test_create_user():
