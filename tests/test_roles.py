@@ -20,3 +20,24 @@ def test_require_role_uses_current_user():
     with pytest.raises(HTTPException) as exc:
         check(SimpleNamespace(role="user"))
     assert exc.value.status_code == 403
+
+
+def test_user_routes_require_auth_and_own_or_admin_access():
+    from fastapi.testclient import TestClient
+    from main import app
+    from dependencies import get_current_user
+
+    client = TestClient(app)
+    previous = app.dependency_overrides.pop(get_current_user, None)
+    try:
+        assert client.get('/users/').status_code == 401
+        app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=1, role='user')
+        assert client.get('/users/2').status_code == 403
+        assert client.put('/users/2', json={'username': 'changed'}).status_code == 403
+        assert client.delete('/users/2').status_code == 403
+        assert client.put('/users/1', json={'email': 'new@example.com'}).status_code == 400
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous

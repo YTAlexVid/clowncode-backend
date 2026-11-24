@@ -9,6 +9,7 @@ from database import Base, get_db
 from dependencies import get_chat_manager, get_session_factory
 from main import app
 from models.chat_message import ChatMessage
+from models.user import User
 from services.connection_manager import ConnectionManager
 
 engine = create_engine("sqlite:///./test_chat_ws.db", connect_args={"check_same_thread": False})
@@ -44,6 +45,9 @@ client = TestClient(app)
 def register_and_login(username):
     data = {"username": username, "email": f"{username}@example.com", "password": "secret123"}
     client.post("/auth/register", json=data)
+    with TestingSessionLocal() as db:
+        db.query(User).filter_by(email=data['email']).one().email_verified = True
+        db.commit()
     response = client.post("/auth/login", json={"email": data["email"], "password": data["password"]})
     return response.json()["access_token"]
 
@@ -107,6 +111,30 @@ def test_message_is_broadcast_to_all_online_users():
             assert event["type"] == "message"
             assert event["text"] == "Hi, Ann"
             assert event["username"] == "alex"
+
+
+def test_private_offline_delivery_and_read_receipt():
+    alex_token = register_and_login('alex')
+    ann_token = register_and_login('ann')
+    alex_headers = {'Authorization': f'Bearer {alex_token}'}
+    ann_headers = {'Authorization': f'Bearer {ann_token}'}
+    alex_id = client.get('/auth/me', headers=alex_headers).json()['id']
+    ann_id = client.get('/auth/me', headers=ann_headers).json()['id']
+    with client.websocket_connect(ws_url(alex_token)) as alex:
+        alex.receive_json()
+        alex.send_json({'type': 'private_message', 'recipient_id': ann_id, 'text': 'private'})
+        ack = alex.receive_json()
+        assert ack['type'] == 'ack'
+        assert ack['message']['text'] == 'private'
+    dialogs = client.get('/chat/dialogs', headers=ann_headers).json()
+    assert dialogs[0]['user_id'] == alex_id
+    assert dialogs[0]['unread'] == 1
+    with client.websocket_connect(ws_url(ann_token)) as ann:
+        assert ann.receive_json()['type'] == 'presence'
+        assert ann.receive_json()['text'] == 'private'
+    assert client.post(f'/chat/dialogs/{alex_id}/read', headers=ann_headers).json()['updated'] == 1
+    assert client.get('/chat/dialogs', headers=ann_headers).json()[0]['unread'] == 0
+    assert client.get(f'/chat/dialogs/{alex_id}/messages', headers=ann_headers).json()[0]['text'] == 'private'
 
 
 # --- события присутствия ---
