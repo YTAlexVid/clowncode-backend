@@ -11,4 +11,5 @@ class User(Base):
     email = Column(String(100), unique=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
     email_verified = Column(Boolean, nullable=False, default=False, server_default="false")
+    role = Column(String(20), nullable=False, default="user", server_default="user")
     created_at = Column(DateTime, server_default=func.now())

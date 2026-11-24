@@ -22,4 +22,12 @@ class UserResponse(BaseModel):
     username: str = Field(..., examples=["alex"])
     email: str = Field(..., examples=["alex@example.com"])
     email_verified: bool = False
+    role: str = "user"
     created_at: datetime
+
+
+class UserPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    username: str
+    avatar_url: Optional[str] = None
