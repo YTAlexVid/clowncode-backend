@@ -42,6 +42,37 @@ docker compose up --build
 | `sql/` | SQL-скрипт создания таблиц |
 | `tests/` | Автотесты |
 
+## API и роли
+
+JWT передаётся в `Authorization: Bearer <token>`. При проверке прав сервер
+использует актуальную роль пользователя из БД; роль в JWT предназначена для клиента.
+
+| Доступ | Операции |
+| --- | --- |
+| Гость | Регистрация и вход, подтверждение email, просмотр каталога и `GET /health` |
+| Пользователь | Профиль, публичный список участников, собственные решения, групповой и личный чат; фильтр каталога `solved=true` |
+| Администратор | Всё выше, управление пользователями и задачами, доступ к скрытым тестам задач |
+
+Эта таблица описывает совместную сборку веток ролей, задач, подтверждения email
+и личных сообщений. Список пользователей доступен после входа и содержит только
+публичные поля; изменение чужого профиля и удаление пользователя требует роли
+администратора. Для смены email используется отдельный маршрут подтверждения.
+Роли `user` и `admin` задаются в таблице пользователей. Для существующей PostgreSQL
+БД примените [`sql/001_user_roles.sql`](sql/001_user_roles.sql); `create_all` не
+обновляет уже существующие таблицы. Создать администратора можно командой
+`python -m scripts.seed_admin` с переменными `ADMIN_USERNAME`, `ADMIN_EMAIL` и
+`ADMIN_PASSWORD`; скрипт не повышает права существующего пользователя. Созданный
+оператором администратор считается подтверждённым.
+
+Полная вертикаль задач: [`routers/tasks.py`](routers/tasks.py) →
+[`schemas/task.py`](schemas/task.py) и [`services/task_service.py`](services/task_service.py) →
+[`repositories/task_repository.py`](repositories/task_repository.py) →
+[`models/task.py`](models/task.py). Фильтры каталога: `difficulty`, `topic`,
+`search`, `solved`, `sort`, `skip`, `limit`; создание и изменение проходят
+валидацию Pydantic. Сервисные и интеграционные тесты находятся в
+[`tests/test_task_services.py`](tests/test_task_services.py) и
+[`tests/test_integration_tasks.py`](tests/test_integration_tasks.py).
+
 ## Разработка
 
 Запуск без Docker, тесты и обновление контракта API — в [`docs/local-development.md`](docs/local-development.md). Кратко:
