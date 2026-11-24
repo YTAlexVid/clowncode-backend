@@ -20,6 +20,7 @@ jobs:
       - run: pytest -q
         env:
           DATABASE_URL: sqlite:///./ci.db
+          JUDGE_MODE: placeholder
 
   image:
     runs-on: ubuntu-latest

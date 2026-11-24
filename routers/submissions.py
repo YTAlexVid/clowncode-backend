@@ -59,7 +59,7 @@ def my_stats(current_user: User = Depends(get_current_user), service: Submission
     status_code=status.HTTP_201_CREATED,
     summary="Отправить решение на проверку",
     description="Требует JWT. Языки: `python`, `javascript`, `java`, `cpp`. "
-                "Проверка пока выполняется учебной заглушкой (код не запускается).",
+                "Docker judge проверяет Python по настроенным тестам; по умолчанию включена учебная заглушка.",
     responses={401: ERR_UNAUTHORIZED, 404: ERR_TASK_NOT_FOUND, 422: ERR_VALIDATION},
 )
 def create_submission(
@@ -72,6 +72,10 @@ def create_submission(
         submission, result = service.create_submission(data, current_user.id)
     except TaskNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TASK_NOT_FOUND) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail='Judge unavailable') from exc
     return _to_response(submission, result)
 
 

@@ -20,7 +20,7 @@ from models.task import Task  # noqa: E402
 from scripts.task_catalog import CATALOG  # noqa: E402
 
 TASKS = CATALOG
-NEW_COLUMNS = ("topic VARCHAR(30)", "examples JSON", "constraints JSON", "starter_code JSON")
+NEW_COLUMNS = ("topic VARCHAR(30)", "examples JSON", "constraints JSON", "starter_code JSON", "test_cases JSON NOT NULL DEFAULT '[]'")
 
 
 def ensure_columns() -> None:
