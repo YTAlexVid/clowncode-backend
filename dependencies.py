@@ -72,6 +72,15 @@ def get_current_user(
         raise unauthorized from exc
 
 
+def require_role(*roles: str):
+    """Authorize against the current database role, not stale JWT claims."""
+    def check_role(user: User = Depends(get_current_user)) -> User:
+        if user.role not in roles:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+        return user
+    return check_role
+
+
 def get_chat_history_service(db: Session = Depends(get_db)) -> ChatHistoryService:
     return ChatHistoryService(SqlAlchemyChatMessageRepository(db))
 

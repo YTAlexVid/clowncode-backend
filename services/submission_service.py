@@ -44,6 +44,12 @@ class SubmissionService:
         logger.info(f"Submission id={submission.id} judged: {result.status} ({result.passed}/{result.total})")
         return submission, result
 
+    def history(self, user_id: int, **filters):
+        return self.submissions.history(user_id, **filters)
+
+    def statistics(self, user_id: int):
+        return self.submissions.statistics(user_id)
+
     def get_submission(self, submission_id: int, user_id: int):
         logger.debug(f"Fetching submission id={submission_id} for user={user_id}")
         submission = self.submissions.get_by_id(submission_id)

@@ -6,7 +6,9 @@ from sqlalchemy.orm import sessionmaker
 
 import scripts.seed_tasks as seed_module
 from database import Base, get_db
+from models.user import User
 from main import app
+from models.user import User
 
 engine = create_engine("sqlite:///./test_tasks.db", connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -45,8 +47,19 @@ GOOD_CODE = "def two_sum(nums, target):\n    seen = {}\n    return seen"
 
 def auth_header(user=USER):
     client.post("/auth/register", json=user)
+    with TestingSessionLocal() as db:
+        db.query(User).filter_by(email=user['email']).one().email_verified = True
+        db.commit()
     token = client.post("/auth/login", json={"email": user["email"], "password": user["password"]})
     return {"Authorization": f"Bearer {token.json()['access_token']}"}
+
+
+def admin_header():
+    headers = auth_header()
+    with TestingSessionLocal() as db:
+        db.query(User).filter_by(email=USER['email']).one().role = 'admin'
+        db.commit()
+    return headers
 
 
 # ---------- /auth ----------
@@ -123,7 +136,7 @@ def test_create_task_requires_token():
 
 
 def test_create_task_sets_author():
-    headers = auth_header()
+    headers = admin_header()
     payload = {"title": "FizzBuzz", "description": "Print numbers", "difficulty": "Easy", "topic": "Strings"}
     response = client.post("/tasks/", json=payload, headers=headers)
     assert response.status_code == 201
@@ -139,8 +152,23 @@ def test_create_task_sets_author():
     {"description": "x", "difficulty": "Easy"},
 ])
 def test_create_task_validation_is_422(payload):
-    headers = auth_header()
+    headers = admin_header()
     assert client.post("/tasks/", json=payload, headers=headers).status_code == 422
+
+
+def test_task_admin_permissions_and_crud():
+    user_headers = auth_header()
+    payload = {"title": "New Task", "description": "Description", "difficulty": "Easy"}
+    assert client.post('/tasks/', json=payload, headers=user_headers).status_code == 403
+    with TestingSessionLocal() as db:
+        db.query(User).filter_by(email=USER['email']).one().role = 'admin'
+        db.commit()
+    task = client.post('/tasks/', json=payload, headers=user_headers).json()
+    assert client.get('/tasks/', params={'search': 'New'}).json()[0]['id'] == task['id']
+    payload['title'] = 'Updated'
+    assert client.put(f"/tasks/{task['id']}", json=payload, headers=user_headers).json()['title'] == 'Updated'
+    assert client.delete(f"/tasks/{task['id']}", headers=user_headers).status_code == 204
+    assert client.get(f"/tasks/{task['id']}").status_code == 404
 
 
 # ---------- /submissions ----------
@@ -218,3 +246,17 @@ def test_foreign_submission_is_hidden():
 def test_submission_not_found_is_404():
     headers = auth_header()
     assert client.get("/submissions/999", headers=headers).status_code == 404
+
+
+def test_history_and_stats_are_filtered_to_the_current_user():
+    task_id = _task_id()
+    owner = auth_header(USER)
+    stranger = auth_header(OTHER)
+    client.post('/submissions/', json={'task_id': task_id, 'language': 'python', 'code': GOOD_CODE}, headers=owner)
+    client.post('/submissions/', json={'task_id': task_id, 'language': 'java', 'code': 'TODO'}, headers=owner)
+    client.post('/submissions/', json={'task_id': task_id, 'language': 'python', 'code': GOOD_CODE}, headers=stranger)
+    history = client.get('/submissions/me/history?status=accepted&language=python', headers=owner).json()
+    assert history['total'] == 1
+    assert len(history['items']) == 1
+    stats = client.get('/submissions/me/stats', headers=owner).json()
+    assert stats == {'total': 2, 'accepted': 1, 'solved_tasks': 1, 'success_rate': 0.5}
