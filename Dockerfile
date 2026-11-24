@@ -9,7 +9,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY . .
-RUN useradd --system --no-create-home app && mkdir -p /app/log && chown app /app/log
+RUN useradd --system --no-create-home app && mkdir -p /app/log /app/media && chown app /app/log /app/media
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \

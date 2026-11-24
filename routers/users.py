@@ -1,9 +1,16 @@
 from typing import List
+import os
+import uuid
+from io import BytesIO
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from PIL import Image, UnidentifiedImageError
+from sqlalchemy.orm import Session
+from database import get_db
+from models.user import User
 
 from dependencies import get_current_user, get_user_service, require_role
-from models.user import User
 from logging_config import logger
 from routers.errors import ERR_NOT_FOUND, ERR_VALIDATION, USER_EXISTS, USER_NOT_FOUND
 from schemas.user import UserCreate, UserPublic, UserResponse, UserUpdate
@@ -11,6 +18,50 @@ from services.exceptions import UserAlreadyExistsError, UserNotFoundError
 from services.user_service import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
+MEDIA_DIR = Path(os.getenv("MEDIA_DIR", "media"))
+MAX_AVATAR_SIZE = 2 * 1024 * 1024
+
+
+@router.post('/me/avatar', response_model=UserResponse)
+async def upload_avatar(request: Request, file: UploadFile = File(...),
+                        current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    data = await file.read(MAX_AVATAR_SIZE + 1)
+    if len(data) > MAX_AVATAR_SIZE:
+        raise HTTPException(status_code=413, detail='Image is too large')
+    try:
+        with Image.open(BytesIO(data)) as image:
+            if image.format not in ('PNG', 'JPEG', 'WEBP') or image.width * image.height > 16_000_000:
+                raise ValueError('Unsupported image')
+            image.verify()
+            extension = {'PNG': 'png', 'JPEG': 'jpg', 'WEBP': 'webp'}[image.format]
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=422, detail='Invalid or unsupported image') from exc
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+    filename = f'{uuid.uuid4().hex}.{extension}'
+    (MEDIA_DIR / filename).write_bytes(data)
+    old_url = current_user.avatar_url
+    current_user.avatar_url = f"{request.scope.get('root_path', '').rstrip('/')}/media/{filename}"
+    try:
+        db.commit()
+        db.refresh(current_user)
+    except Exception:
+        (MEDIA_DIR / filename).unlink(missing_ok=True)
+        db.rollback()
+        raise
+    if old_url:
+        (MEDIA_DIR / Path(old_url).name).unlink(missing_ok=True)
+    return current_user
+
+
+@router.delete('/me/avatar', response_model=UserResponse)
+def delete_avatar(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    old_url = current_user.avatar_url
+    current_user.avatar_url = None
+    db.commit()
+    db.refresh(current_user)
+    if old_url:
+        (MEDIA_DIR / Path(old_url).name).unlink(missing_ok=True)
+    return current_user
 
 
 @router.post(
