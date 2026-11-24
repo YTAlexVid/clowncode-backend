@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from dependencies import get_current_user, get_submission_service
 from logging_config import logger
@@ -11,7 +13,7 @@ from routers.errors import (
     SUBMISSION_NOT_FOUND,
     TASK_NOT_FOUND,
 )
-from schemas.submission import SubmissionCreate, SubmissionResponse
+from schemas.submission import SubmissionCreate, SubmissionResponse, SubmissionSummary
 from services.exceptions import SubmissionNotFoundError, TaskNotFoundError
 from services.submission_service import SubmissionService
 
@@ -36,13 +38,28 @@ def _to_response(submission, result) -> SubmissionResponse:
     )
 
 
+@router.get('/me/history')
+def my_history(status_filter: Optional[str] = Query(None, alias='status'), task_id: Optional[int] = None,
+               language: Optional[str] = None, since: Optional[datetime] = None, until: Optional[datetime] = None,
+               skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100),
+               current_user: User = Depends(get_current_user), service: SubmissionService = Depends(get_submission_service)):
+    total, rows = service.history(current_user.id, status=status_filter, task_id=task_id, language=language,
+                                  since=since, until=until, skip=skip, limit=limit)
+    return {'total': total, 'items': [SubmissionSummary.model_validate(row) for row in rows]}
+
+
+@router.get('/me/stats')
+def my_stats(current_user: User = Depends(get_current_user), service: SubmissionService = Depends(get_submission_service)):
+    return service.statistics(current_user.id)
+
+
 @router.post(
     "/",
     response_model=SubmissionResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Отправить решение на проверку",
     description="Требует JWT. Языки: `python`, `javascript`, `java`, `cpp`. "
-                "Проверка пока выполняется учебной заглушкой (код не запускается).",
+                "Docker judge проверяет Python по настроенным тестам; по умолчанию включена учебная заглушка.",
     responses={401: ERR_UNAUTHORIZED, 404: ERR_TASK_NOT_FOUND, 422: ERR_VALIDATION},
 )
 def create_submission(
@@ -55,6 +72,10 @@ def create_submission(
         submission, result = service.create_submission(data, current_user.id)
     except TaskNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TASK_NOT_FOUND) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail='Judge unavailable') from exc
     return _to_response(submission, result)
 
 

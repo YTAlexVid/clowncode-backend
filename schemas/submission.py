@@ -34,3 +34,12 @@ class SubmissionResponse(BaseModel):
     total: int = Field(..., examples=[5], description="Всего тестов")
     runtime_ms: int = Field(..., examples=[56])
     tests: List[TestResult]
+
+
+class SubmissionSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    task_id: int
+    language: str
+    status: str
+    submitted_at: datetime

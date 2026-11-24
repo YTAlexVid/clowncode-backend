@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import List, Optional
 
 from models.chat_message import ChatMessage
+from models.private_message import PrivateMessage
 from models.submission import Submission
 from models.task import Task
 from models.user import User
@@ -86,5 +87,16 @@ class IChatMessageRepository(ABC):
 
     @abstractmethod
     def list_recent(self, limit: int = 50, before_id: Optional[int] = None) -> List[ChatMessage]:
-        """Последние сообщения от старых к новым. before_id - вернуть только сообщения старше этого id."""
+        """Последние сообщения от старых к новым."""
         ...
+
+
+class IPrivateMessageRepository(ABC):
+    @abstractmethod
+    def add(self, message: PrivateMessage) -> PrivateMessage:
+        ...
+
+    @abstractmethod
+    def list_conversation(self, user_id: int, other_id: int, limit: int = 50) -> List[PrivateMessage]:
+        ...
+

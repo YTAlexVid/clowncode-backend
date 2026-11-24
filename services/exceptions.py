@@ -10,6 +10,10 @@ class InvalidCredentialsError(Exception):
     """Неверный email или пароль."""
 
 
+class EmailNotVerifiedError(Exception):
+    """Адрес пользователя ещё не подтверждён."""
+
+
 class InvalidTokenError(Exception):
     """Токен отсутствует, просрочен или поврежден."""
 

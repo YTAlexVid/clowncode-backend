@@ -13,4 +13,5 @@ class Task(Base):
     examples = Column(JSON)  # [{input, output, explanation}]
     constraints = Column(JSON)  # ["2 ≤ nums.length ≤ 10⁴", ...]
     starter_code = Column(JSON)  # {python, javascript, java, cpp}
+    test_cases = Column(JSON, nullable=False, default=list)
     created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))

@@ -16,7 +16,11 @@ def main():
         existing = db.query(User).filter((User.email == email) | (User.username == username)).first()
         if existing:
             raise ValueError("User already exists; refusing to change an existing account")
-        db.add(User(username=username, email=email, password_hash=hash_password(password), role="admin"))
+        admin = User(username=username, email=email, password_hash=hash_password(password), role="admin")
+        # The administrator is created by a trusted operator rather than public registration.
+        if hasattr(User, 'email_verified'):
+            admin.email_verified = True
+        db.add(admin)
         db.commit()
 
 
