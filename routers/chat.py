@@ -2,8 +2,10 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
 from dependencies import get_chat_history_service, get_chat_manager, get_current_user, get_session_factory
+from database import get_db
 from logging_config import logger
 from repositories.chat_message_repository import SqlAlchemyChatMessageRepository
 from repositories.private_message_repository import SqlAlchemyPrivateMessageRepository
@@ -11,7 +13,7 @@ from models.user import User
 from repositories.user_repository import SqlAlchemyUserRepository
 from routers.errors import ERR_UNAUTHORIZED, ERR_VALIDATION
 from schemas.chat import ChatMessageCreate, ChatMessageResponse
-from schemas.private_message import PrivateMessageCreate
+from schemas.private_message import PrivateMessageCreate, PrivateMessageResponse
 from services.auth_service import AuthService
 from services.chat_history_service import DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT, ChatHistoryService
 from services.chat_service import ChatService
@@ -21,6 +23,28 @@ from services.exceptions import EmptyMessageError, InvalidTokenError, MessageToo
 router = APIRouter(tags=["chat"])
 
 WS_UNAUTHORIZED = 4401  # закрытие соединения: неверный или просроченный токен
+
+
+@router.get("/chat/dialogs")
+def list_dialogs(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    dialogs = SqlAlchemyPrivateMessageRepository(db).dialogs(current_user.id)
+    users = SqlAlchemyUserRepository(db)
+    return [{"user_id": item["user_id"],
+             "username": getattr(users.get_by_id(item["user_id"]), "username", "Unknown"),
+             "unread": item["unread"],
+             "last_message": PrivateMessageResponse.model_validate(item["last_message"]).model_dump(mode="json")}
+            for item in dialogs]
+
+
+@router.get("/chat/dialogs/{other_id}/messages", response_model=List[PrivateMessageResponse])
+def private_history(other_id: int, limit: int = Query(50, ge=1, le=100),
+                    current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return SqlAlchemyPrivateMessageRepository(db).list_conversation(current_user.id, other_id, limit)
+
+
+@router.post("/chat/dialogs/{other_id}/read")
+def mark_private_read(other_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return {"updated": SqlAlchemyPrivateMessageRepository(db).mark_read(current_user.id, other_id)}
 
 
 @router.get(
@@ -73,6 +97,11 @@ async def chat_endpoint(
         service = ChatService(SqlAlchemyChatMessageRepository(db), manager)
         try:
             await service.join(websocket, chat_user)
+            private_repo = SqlAlchemyPrivateMessageRepository(db)
+            for message in private_repo.undelivered(chat_user.user_id):
+                payload = {"type": "private_message", **PrivateMessageResponse.model_validate(message).model_dump(mode="json")}
+                await manager.send_personal(websocket, payload)
+                private_repo.mark_delivered(message)
         except Exception:  # клиент закрыл соединение, пока шло подключение: сервис уже убрал сокет
             return
         try:

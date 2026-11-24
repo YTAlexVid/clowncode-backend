@@ -43,7 +43,8 @@ class ChatService:
             raise ValueError("Recipient not found")
         message = private_repo.add(PrivateMessage(sender_id=user.user_id, recipient_id=recipient_id, text=clean))
         payload = {"type": "private_message", **PrivateMessageResponse.model_validate(message).model_dump(mode="json")}
-        await self.manager.send_to_user(recipient_id, payload)
+        if await self.manager.send_to_user(recipient_id, payload):
+            private_repo.mark_delivered(message)
         return payload
 
     def _presence_payload(self) -> Dict[str, Any]:
