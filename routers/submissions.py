@@ -42,7 +42,7 @@ def _to_response(submission, result) -> SubmissionResponse:
     status_code=status.HTTP_201_CREATED,
     summary="Отправить решение на проверку",
     description="Требует JWT. Языки: `python`, `javascript`, `java`, `cpp`. "
-                "Проверка пока выполняется учебной заглушкой (код не запускается).",
+                "Docker judge проверяет Python по настроенным тестам; по умолчанию включена учебная заглушка.",
     responses={401: ERR_UNAUTHORIZED, 404: ERR_TASK_NOT_FOUND, 422: ERR_VALIDATION},
 )
 def create_submission(

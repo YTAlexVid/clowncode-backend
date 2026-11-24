@@ -19,7 +19,7 @@ TAGS_METADATA = [
     {"name": "auth", "description": "Регистрация, вход по email/паролю, JWT и текущий пользователь."},
     {"name": "users", "description": "CRUD пользователей."},
     {"name": "tasks", "description": "Каталог задач: список с фильтрами, задача по id, создание (JWT)."},
-    {"name": "submissions", "description": "Отправка решений и результат проверки (JWT, проверка - учебная заглушка)."},
+    {"name": "submissions", "description": "Отправка решений и результат проверки (JWT). Режим judge задаётся конфигурацией."},
     {"name": "chat", "description": "История группового чата `GET /chat/messages` (JWT). Сам чат работает на WebSocket `/ws/chat?token=<JWT>`, в Swagger UI он не отображается, протокол описан в docs/chat-protocol.md."},
 ]
 
