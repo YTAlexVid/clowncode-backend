@@ -144,6 +144,7 @@ def test_delete_missing_user_raises(service, user_id):
 
 def test_login_returns_token_with_user_id(service, auth):
     user = create(service)
+    user.email_verified = True
     token = auth.login(LoginRequest(email="alex@example.com", password="secret123"))
     assert auth.get_user_by_token(token) is user
 

@@ -9,6 +9,7 @@ from database import Base, get_db
 from dependencies import get_chat_manager, get_session_factory
 from main import app
 from models.chat_message import ChatMessage
+from models.user import User
 from services.connection_manager import ConnectionManager
 
 engine = create_engine("sqlite:///./test_chat_ws.db", connect_args={"check_same_thread": False})
@@ -44,6 +45,9 @@ client = TestClient(app)
 def register_and_login(username):
     data = {"username": username, "email": f"{username}@example.com", "password": "secret123"}
     client.post("/auth/register", json=data)
+    with TestingSessionLocal() as db:
+        db.query(User).filter_by(email=data['email']).one().email_verified = True
+        db.commit()
     response = client.post("/auth/login", json={"email": data["email"], "password": data["password"]})
     return response.json()["access_token"]
 

@@ -4,7 +4,7 @@ from logging_config import logger
 from models.user import User
 from repositories.interfaces import IUserRepository
 from schemas.auth import LoginRequest
-from services.exceptions import InvalidCredentialsError, InvalidTokenError
+from services.exceptions import EmailNotVerifiedError, InvalidCredentialsError, InvalidTokenError
 from services.security import create_access_token, decode_access_token, verify_password
 
 
@@ -22,6 +22,8 @@ class AuthService:
         if user is None or not verify_password(data.password, user.password_hash):
             logger.warning(f"Failed login for email: {data.email}")
             raise InvalidCredentialsError()
+        if not user.email_verified:
+            raise EmailNotVerifiedError()
         logger.info(f"User logged in: id={user.id}")
         return create_access_token(user.id)
 
@@ -31,6 +33,6 @@ class AuthService:
         except (jwt.PyJWTError, KeyError, ValueError) as exc:
             raise InvalidTokenError() from exc
         user = self.repository.get_by_id(user_id)
-        if user is None:
+        if user is None or not user.email_verified:
             raise InvalidTokenError()
         return user

@@ -13,3 +13,7 @@ class TokenResponse(BaseModel):
 
 class ChangeEmailRequest(BaseModel):
     email: EmailStr
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
