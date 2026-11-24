@@ -57,6 +57,18 @@ class ConnectionManager:
         """Отправляет JSON одному клиенту."""
         await websocket.send_json(payload)
 
+    async def send_to_user(self, user_id: int, payload: Dict[str, Any]) -> int:
+        delivered = 0
+        for websocket, user in list(self._connections.items()):
+            if user.user_id != user_id:
+                continue
+            try:
+                await websocket.send_json(payload)
+                delivered += 1
+            except Exception:
+                self.disconnect(websocket)
+        return delivered
+
     async def broadcast(self, payload: Dict[str, Any], exclude: Optional[WebSocket] = None) -> int:
         """Групповая рассылка JSON всем, кто online. Возвращает число доставленных сообщений.
 

@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 
 from database import Base, get_db
 from main import app
+from models.user import User
 from services.security import create_access_token, hash_password, verify_password
 
 engine = create_engine("sqlite:///./test_auth.db", connect_args={"check_same_thread": False})
@@ -43,7 +44,24 @@ def register():
 
 
 def login(password="secret123"):
+    with TestingSessionLocal() as db:
+        user = db.query(User).filter_by(email=USER['email']).first()
+        if user:
+            user.email_verified = True
+            db.commit()
     return client.post("/auth/login", json={"email": USER["email"], "password": password})
+
+
+def test_unverified_user_cannot_log_in_until_email_confirmed(capsys, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    monkeypatch.delenv('SMTP_HOST', raising=False)
+    register()
+    output = capsys.readouterr().out
+    link = next(line.rsplit(' ', 1)[-1] for line in output.splitlines() if 'Development verification link' in line)
+    token = parse_qs(urlsplit(link).query)['token'][0]
+    assert client.post('/auth/login', json={'email': USER['email'], 'password': USER['password']}).status_code == 403
+    assert client.get('/auth/verify-email', params={'token': token}).status_code == 200
+    assert client.post('/auth/login', json={'email': USER['email'], 'password': USER['password']}).status_code == 200
 
 
 def test_password_hash_is_salted_and_verifiable():
