@@ -11,7 +11,7 @@ import logging_config  # noqa: F401 — инициализирует обраб�
 from database import Base, engine
 import models  # noqa: F401 — регистрирует все ORM-модели в Base.metadata
 from logging_config import logger
-from routers import auth, chat, submissions, tasks, users
+from routers import auth, chat, client_logs, submissions, tasks, users
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -73,6 +73,7 @@ app.include_router(tasks.router)
 app.include_router(submissions.router)
 app.include_router(chat.router)
 app.mount('/media', StaticFiles(directory=os.getenv('MEDIA_DIR', 'media'), check_dir=False), name='media')
+app.include_router(client_logs.router)
 
 
 @app.get("/", tags=["health"], summary="Проверка работоспособности")

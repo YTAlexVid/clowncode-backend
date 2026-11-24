@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from database import Base, get_db
 from main import app
 from models.chat_message import ChatMessage
+from models.user import User
 
 engine = create_engine("sqlite:///./test_chat_history.db", connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -39,6 +40,9 @@ USER = {"username": "alex", "email": "alex@example.com", "password": "secret123"
 
 def auth_header():
     client.post("/auth/register", json=USER)
+    with TestingSessionLocal() as db:
+        db.query(User).filter_by(email=USER['email']).one().email_verified = True
+        db.commit()
     token = client.post("/auth/login", json={"email": USER["email"], "password": USER["password"]})
     return {"Authorization": f"Bearer {token.json()['access_token']}"}
 

@@ -36,6 +36,15 @@ def setup_logging(rotation: str = LOG_ROTATION, log_file: str = LOG_FILE) -> Non
         level="TRACE",
         encoding="utf-8",
     )
+    logger.add(
+        os.path.join(os.path.dirname(log_file), "client.log"),
+        rotation=rotation,
+        retention=LOG_RETENTION,
+        format=FILE_FORMAT,
+        level="INFO",
+        encoding="utf-8",
+        filter=lambda record: record["extra"].get("client_log", False),
+    )
 
 
 setup_logging()
