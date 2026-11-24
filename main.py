@@ -10,7 +10,7 @@ import logging_config  # noqa: F401 — инициализирует обраб�
 from database import Base, engine
 import models  # noqa: F401 — регистрирует все ORM-модели в Base.metadata
 from logging_config import logger
-from routers import auth, chat, submissions, tasks, users
+from routers import auth, chat, submissions, task_tests, tasks, users
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -69,6 +69,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(tasks.router)
+app.include_router(task_tests.router)
 app.include_router(submissions.router)
 app.include_router(chat.router)
 

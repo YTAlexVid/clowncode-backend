@@ -23,7 +23,7 @@ class TaskCreate(BaseModel):
     starter_code: Dict[str, str] = Field(
         default_factory=dict, description="Шаблон решения по языкам: python, javascript, java, cpp"
     )
-    test_cases: List[TaskExample] = Field(default_factory=list, max_length=100)
+    test_cases: List[TaskExample] = Field(default_factory=list, max_length=20)
 
 
 class TaskResponse(BaseModel):
