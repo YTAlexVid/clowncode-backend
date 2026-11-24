@@ -6,10 +6,12 @@ from pydantic import ValidationError
 from dependencies import get_chat_history_service, get_chat_manager, get_current_user, get_session_factory
 from logging_config import logger
 from repositories.chat_message_repository import SqlAlchemyChatMessageRepository
+from repositories.private_message_repository import SqlAlchemyPrivateMessageRepository
 from models.user import User
 from repositories.user_repository import SqlAlchemyUserRepository
 from routers.errors import ERR_UNAUTHORIZED, ERR_VALIDATION
 from schemas.chat import ChatMessageCreate, ChatMessageResponse
+from schemas.private_message import PrivateMessageCreate
 from services.auth_service import AuthService
 from services.chat_history_service import DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT, ChatHistoryService
 from services.chat_service import ChatService
@@ -81,13 +83,27 @@ async def chat_endpoint(
                     logger.warning(f"WS bad frame from user id={chat_user.user_id}: not a JSON")
                     await manager.send_personal(websocket, {"type": "error", "detail": "Invalid JSON"})
                     continue
-                await _handle_incoming(service, manager, websocket, chat_user, data)
+                if isinstance(data, dict) and data.get("type") == "private_message":
+                    await _handle_private(service, manager, websocket, chat_user, data, db)
+                else:
+                    await _handle_incoming(service, manager, websocket, chat_user, data)
         except WebSocketDisconnect:
             pass
         finally:
             await service.leave(websocket, chat_user)
     finally:
         db.close()
+
+
+async def _handle_private(service, manager, websocket, user, data, db):
+    try:
+        payload = PrivateMessageCreate(recipient_id=data.get("recipient_id"), text=data.get("text", ""))
+        result = await service.send_private(user, payload.recipient_id, payload.text,
+                                            SqlAlchemyPrivateMessageRepository(db), SqlAlchemyUserRepository(db))
+        await manager.send_personal(websocket, {"type": "ack", "message": result})
+    except (ValidationError, EmptyMessageError, MessageTooLongError, ValueError) as exc:
+        detail = "Recipient not found" if isinstance(exc, ValueError) and not isinstance(exc, ValidationError) else "Invalid private message"
+        await manager.send_personal(websocket, {"type": "error", "detail": detail})
 
 
 async def _handle_incoming(
