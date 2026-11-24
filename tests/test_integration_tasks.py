@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 import scripts.seed_tasks as seed_module
 from database import Base, get_db
 from main import app
+from models.user import User
 
 engine = create_engine("sqlite:///./test_tasks.db", connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -45,6 +46,9 @@ GOOD_CODE = "def two_sum(nums, target):\n    seen = {}\n    return seen"
 
 def auth_header(user=USER):
     client.post("/auth/register", json=user)
+    with TestingSessionLocal() as db:
+        db.query(User).filter_by(email=user['email']).one().email_verified = True
+        db.commit()
     token = client.post("/auth/login", json={"email": user["email"], "password": user["password"]})
     return {"Authorization": f"Bearer {token.json()['access_token']}"}
 

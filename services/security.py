@@ -39,11 +39,11 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(candidate, digest)
 
 
-def create_access_token(user_id: int, expires_minutes: Optional[int] = None) -> str:
+def create_access_token(user_id: int, expires_minutes: Optional[int] = None, role: str = "user") -> str:
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=expires_minutes if expires_minutes is not None else ACCESS_TOKEN_EXPIRE_MINUTES
     )
-    payload = {"sub": str(user_id), "exp": expire}
+    payload = {"sub": str(user_id), "exp": expire, "role": role}
     logger.debug(f"JWT issued for user id={user_id}, expires {expire:%H:%M:%S} UTC")
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
