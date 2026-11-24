@@ -19,6 +19,7 @@ from services.connection_manager import ConnectionManager
 from services.exceptions import InvalidTokenError
 from services.judge import PlaceholderJudge
 from services.docker_judge import DockerJudge
+from services.remote_judge import RemoteJudge
 from services.submission_service import SubmissionService
 from services.task_service import TaskService
 from services.user_service import UserService
@@ -36,10 +37,14 @@ def get_task_service(db: Session = Depends(get_db)) -> TaskService:
 
 
 def get_submission_service(db: Session = Depends(get_db)) -> SubmissionService:
+    mode = os.getenv('JUDGE_MODE', 'placeholder')
+    judges = {'placeholder': PlaceholderJudge, 'docker': DockerJudge, 'remote': RemoteJudge}
+    if mode not in judges:
+        raise RuntimeError('Invalid JUDGE_MODE')
     return SubmissionService(
         SqlAlchemySubmissionRepository(db),
         SqlAlchemyTaskRepository(db),
-        DockerJudge() if os.getenv('JUDGE_MODE', 'placeholder') == 'docker' else PlaceholderJudge(),
+        judges[mode](),
     )
 
 

@@ -3,6 +3,18 @@
 name: clowncode
 
 services:
+  judge:
+    profiles: [judge]
+    build:
+      context: ..
+      dockerfile: Dockerfile.judge
+    restart: unless-stopped
+    environment:
+      JUDGE_WORKER_KEY: ${JUDGE_WORKER_KEY:-}
+      JUDGE_IMAGE: ${JUDGE_IMAGE:-python:3.12-alpine}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
   db:
     image: postgres:15
     restart: unless-stopped
@@ -29,6 +41,9 @@ services:
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: "*"
       ROOT_PATH: /api
+      JUDGE_MODE: ${JUDGE_MODE:-placeholder}
+      JUDGE_WORKER_URL: http://judge:8001
+      JUDGE_WORKER_KEY: ${JUDGE_WORKER_KEY:-}
     depends_on:
       db:
         condition: service_healthy
