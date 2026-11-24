@@ -109,12 +109,135 @@ paths:
                 detail: Invalid or missing token
       security:
       - HTTPBearer: []
+  /auth/verify-email:
+    get:
+      tags:
+      - auth
+      summary: Verify Email
+      operationId: verify_email_auth_verify_email_get
+      parameters:
+      - name: token
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /auth/resend-verification:
+    post:
+      tags:
+      - auth
+      summary: Resend Verification
+      operationId: resend_verification_auth_resend_verification_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/ResendVerificationRequest'
+              - type: 'null'
+              title: Data
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /auth/email:
+    put:
+      tags:
+      - auth
+      summary: Change Email
+      operationId: change_email_auth_email_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeEmailRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /users/me/avatar:
+    post:
+      tags:
+      - users
+      summary: Upload Avatar
+      operationId: upload_avatar_users_me_avatar_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_avatar_users_me_avatar_post'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - users
+      summary: Delete Avatar
+      operationId: delete_avatar_users_me_avatar_delete
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+      security:
+      - HTTPBearer: []
   /users/:
     post:
       tags:
       - users
       summary: Создать пользователя
       operationId: create_user_users__post
+      security:
+      - HTTPBearer: []
       requestBody:
         required: true
         content:
@@ -147,6 +270,8 @@ paths:
       summary: Список пользователей
       description: 'Постраничный список: `skip` - сколько записей пропустить, `limit` - сколько вернуть.'
       operationId: get_users_users__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: skip
         in: query
@@ -170,7 +295,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/UserResponse'
+                  $ref: '#/components/schemas/UserPublic'
                 title: Response Get Users Users  Get
         '422':
           description: Validation Error
@@ -184,6 +309,8 @@ paths:
       - users
       summary: Получить пользователя по id
       operationId: get_user_users__user_id__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: user_id
         in: path
@@ -217,6 +344,8 @@ paths:
       summary: Обновить пользователя
       description: Обновляет только переданные поля (`username`, `email`).
       operationId: update_user_users__user_id__put
+      security:
+      - HTTPBearer: []
       parameters:
       - name: user_id
         in: path
@@ -253,6 +382,8 @@ paths:
       - users
       summary: Удалить пользователя
       operationId: delete_user_users__user_id__delete
+      security:
+      - HTTPBearer: []
       parameters:
       - name: user_id
         in: path
@@ -284,6 +415,8 @@ paths:
       description: Список задач с фильтрами по сложности (`Easy`, `Medium`, `Hard`) и теме и постраничной
         выдачей (`skip`, `limit`).
       operationId: list_tasks_tasks__get
+      security:
+      - HTTPBearer: []
       parameters:
       - name: difficulty
         in: query
@@ -322,6 +455,33 @@ paths:
           minimum: 1
           default: 100
           title: Limit
+      - name: search
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Search
+      - name: solved
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Solved
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - id
+          - title
+          - difficulty
+          type: string
+          default: id
+          title: Sort
       responses:
         '200':
           description: Successful Response
@@ -410,13 +570,224 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - tasks
+      summary: Update Task
+      operationId: update_task_tasks__task_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - tasks
+      summary: Delete Task
+      operationId: delete_task_tasks__task_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tasks/{task_id}/test-cases:
+    get:
+      tags:
+      - tasks
+      summary: Get Test Cases
+      operationId: get_test_cases_tasks__task_id__test_cases_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JudgeCases'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - tasks
+      summary: Set Test Cases
+      operationId: set_test_cases_tasks__task_id__test_cases_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JudgeCases'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JudgeCases'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /submissions/me/history:
+    get:
+      tags:
+      - submissions
+      summary: My History
+      operationId: my_history_submissions_me_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+      - name: task_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Task Id
+      - name: language
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Since
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Until
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /submissions/me/stats:
+    get:
+      tags:
+      - submissions
+      summary: My Stats
+      operationId: my_stats_submissions_me_stats_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
   /submissions/:
     post:
       tags:
       - submissions
       summary: Отправить решение на проверку
-      description: 'Требует JWT. Языки: `python`, `javascript`, `java`, `cpp`. Проверка пока выполняется
-        учебной заглушкой (код не запускается).'
+      description: 'Требует JWT. Языки: `python`, `javascript`, `java`, `cpp`. Docker judge проверяет
+        Python по настроенным тестам; по умолчанию включена учебная заглушка.'
       operationId: create_submission_submissions__post
       requestBody:
         content:
@@ -511,6 +882,87 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /chat/dialogs:
+    get:
+      tags:
+      - chat
+      summary: List Dialogs
+      operationId: list_dialogs_chat_dialogs_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+      - HTTPBearer: []
+  /chat/dialogs/{other_id}/messages:
+    get:
+      tags:
+      - chat
+      summary: Private History
+      operationId: private_history_chat_dialogs__other_id__messages_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: other_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Other Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PrivateMessageResponse'
+                title: Response Private History Chat Dialogs  Other Id  Messages Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /chat/dialogs/{other_id}/read:
+    post:
+      tags:
+      - chat
+      summary: Mark Private Read
+      operationId: mark_private_read_chat_dialogs__other_id__read_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: other_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Other Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /chat/messages:
     get:
       tags:
@@ -570,6 +1022,18 @@ paths:
                 detail: Invalid or missing token
         '422':
           description: Ошибка валидации входных данных
+  /client-logs:
+    post:
+      tags:
+      - client-logs
+      summary: Ingest Client Logs
+      operationId: ingest_client_logs_client_logs_post
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /:
     get:
       tags:
@@ -607,6 +1071,26 @@ paths:
                 status: DOWN
 components:
   schemas:
+    Body_upload_avatar_users_me_avatar_post:
+      properties:
+        file:
+          type: string
+          format: binary
+          title: File
+      type: object
+      required:
+      - file
+      title: Body_upload_avatar_users_me_avatar_post
+    ChangeEmailRequest:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+      type: object
+      required:
+      - email
+      title: ChangeEmailRequest
     ChatMessageResponse:
       properties:
         id:
@@ -650,6 +1134,33 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    JudgeCase:
+      properties:
+        input:
+          type: string
+          maxLength: 4096
+          title: Input
+        output:
+          type: string
+          maxLength: 65536
+          title: Output
+      type: object
+      required:
+      - input
+      - output
+      title: JudgeCase
+    JudgeCases:
+      properties:
+        test_cases:
+          items:
+            $ref: '#/components/schemas/JudgeCase'
+          type: array
+          maxItems: 20
+          title: Test Cases
+      type: object
+      required:
+      - test_cases
+      title: JudgeCases
     LoginRequest:
       properties:
         email:
@@ -668,6 +1179,54 @@ components:
       - email
       - password
       title: LoginRequest
+    PrivateMessageResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        sender_id:
+          type: integer
+          title: Sender Id
+        recipient_id:
+          type: integer
+          title: Recipient Id
+        text:
+          type: string
+          title: Text
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        delivered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Delivered At
+        read_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Read At
+      type: object
+      required:
+      - id
+      - sender_id
+      - recipient_id
+      - text
+      - created_at
+      title: PrivateMessageResponse
+    ResendVerificationRequest:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+      type: object
+      required:
+      - email
+      title: ResendVerificationRequest
     SubmissionCreate:
       properties:
         task_id:
@@ -808,6 +1367,12 @@ components:
           type: object
           title: Starter Code
           description: 'Шаблон решения по языкам: python, javascript, java, cpp'
+        test_cases:
+          items:
+            $ref: '#/components/schemas/TaskExample'
+          type: array
+          maxItems: 20
+          title: Test Cases
       type: object
       required:
       - title
@@ -961,6 +1526,24 @@ components:
       - email
       - password
       title: UserCreate
+    UserPublic:
+      properties:
+        id:
+          type: integer
+          title: Id
+        username:
+          type: string
+          title: Username
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+      type: object
+      required:
+      - id
+      - username
+      title: UserPublic
     UserResponse:
       properties:
         id:
@@ -978,6 +1561,19 @@ components:
           title: Email
           examples:
           - alex@example.com
+        role:
+          type: string
+          title: Role
+          default: user
+        email_verified:
+          type: boolean
+          title: Email Verified
+          default: false
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
         created_at:
           type: string
           format: date-time
@@ -1051,7 +1647,7 @@ tags:
 - name: tasks
   description: 'Каталог задач: список с фильтрами, задача по id, создание (JWT).'
 - name: submissions
-  description: Отправка решений и результат проверки (JWT, проверка - учебная заглушка).
+  description: Отправка решений и результат проверки (JWT). Режим judge задаётся конфигурацией.
 - name: chat
   description: История группового чата `GET /chat/messages` (JWT). Сам чат работает на WebSocket `/ws/chat?token=<JWT>`,
     в Swagger UI он не отображается, протокол описан в docs/chat-protocol.md.
