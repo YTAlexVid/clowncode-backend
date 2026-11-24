@@ -1,6 +1,7 @@
 from typing import Optional
 
 from sqlalchemy.orm import Session
+from sqlalchemy import case, distinct, func
 
 from logging_config import logger
 from models.submission import Submission
@@ -28,3 +29,22 @@ class SqlAlchemySubmissionRepository(ISubmissionRepository):
             raise
         self.db.refresh(submission)
         return submission
+
+    def history(self, user_id, status=None, task_id=None, language=None, since=None, until=None, skip=0, limit=50):
+        query = self.db.query(Submission).filter(Submission.user_id == user_id)
+        if status: query = query.filter(Submission.status == status)
+        if task_id: query = query.filter(Submission.task_id == task_id)
+        if language: query = query.filter(Submission.language == language)
+        if since: query = query.filter(Submission.submitted_at >= since)
+        if until: query = query.filter(Submission.submitted_at <= until)
+        total = query.count()
+        return total, query.order_by(Submission.submitted_at.desc(), Submission.id.desc()).offset(skip).limit(limit).all()
+
+    def statistics(self, user_id):
+        total, accepted, solved = self.db.query(
+            func.count(Submission.id),
+            func.sum(case((Submission.status == 'accepted', 1), else_=0)),
+            func.count(distinct(case((Submission.status == 'accepted', Submission.task_id)))),
+        ).filter(Submission.user_id == user_id).one()
+        accepted = accepted or 0
+        return {'total': total, 'accepted': accepted, 'solved_tasks': solved, 'success_rate': accepted / total if total else 0.0}
