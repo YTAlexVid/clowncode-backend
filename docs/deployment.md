@@ -2,7 +2,7 @@
 
 Инструкция для того, кто поднимает систему впервые или на новой машине. Короткий путь для разработчика — раздел «Быстрый старт» в [README](../README.md). Эксплуатация (сбои, восстановление) будет в `runbook.md` к релизу 1.0.
 
-Документ описывает состояние **релиза 0.4**: три сервиса — `db` (PostgreSQL), `backend` (FastAPI), `frontend` (nginx со сборкой клиента). Проверка кода через Judge0 появится в релизе 0.6 и добавит настройку адреса сервиса.
+Основные сервисы: `db` (PostgreSQL), `backend` (FastAPI), `frontend` (nginx со сборкой клиента). В версии 0.6 добавлены MailHog и опциональный Docker-исполнитель для проверки Python.
 
 ## 1. Требования
 
@@ -96,16 +96,27 @@ docker compose exec backend python scripts/seed_tasks.py
 
 ## 6. Запуск выпущенной версии
 
-Выпуск версии по [CONTRIBUTING](../CONTRIBUTING.md), раздел «Релизы»: ветка `release/0.N`, тег `v0.N.0`. Поднять выпущенную версию из исходников того же тега:
+Выберите одинаковый тег в обоих репозиториях. Для проверки кандидата используйте соответствующий тег с суффиксом `-rc.1` в обеих командах.
 
 ```bash
-cd backend && git switch --detach v0.4.0
-cd ../frontend && git switch --detach v0.4.0
-cd ../backend/deploy
-docker compose up --build -d
+git -C backend fetch --tags origin
+git -C frontend fetch --tags origin
+git -C backend checkout v0.6.0
+git -C frontend checkout v0.6.0
+cd backend/deploy
+cp .env.example .env   # только если файла ещё нет
 ```
 
-Публикация готовых образов с номером версии в реестре пока не настроена: образы собираются локально. Когда она появится, переменные `BACKEND_IMAGE` и `FRONTEND_IMAGE` позволят запускать их без сборки (`docker compose up --no-build -d`).
+Заполните `DB_PASSWORD` и `SECRET_KEY`. Для реальной проверки Python в версии 0.6 задайте `JUDGE_MODE=remote` и длинный случайный `JUDGE_WORKER_KEY`. Запускайте исполнитель на отдельном доверенном хосте или в виртуальной машине. Подробности в [инструкции Docker judge](docker-judge.md).
+
+```bash
+docker pull python:3.12-alpine
+docker compose -p clowncode-06 --profile judge up --build -d --wait
+docker compose -p clowncode-06 exec backend python scripts/seed_tasks.py
+curl http://localhost:8080/api/health
+```
+
+Отдельное имя Compose создаёт отдельные тома для проверки версии. Остановите предыдущую копию или настройте другие порты `WEB_PORT`, `MAILHOG_UI_PORT` и согласуйте `FRONTEND_URL`. Для обновления существующей БД 0.4 примените SQL-файлы `001`–`005` из каталога [sql](../sql) по порядку. Для версий до 0.6 используйте настройки и команды из документации выбранного тега. В версии 0.2 общий Docker Compose ещё отсутствует.
 
 ## 7. Типичные проблемы
 
