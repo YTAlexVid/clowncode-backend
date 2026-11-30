@@ -43,7 +43,10 @@ services:
     volumes:
       - media-data:/app/media
     environment:
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/clowncode
+      POSTGRES_HOST: db
+      POSTGRES_DB: clowncode
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в deploy/.env}
       SECRET_KEY: ${SECRET_KEY:?задайте SECRET_KEY в deploy/.env}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: "*"
@@ -54,7 +57,7 @@ services:
       SMTP_HOST: ${SMTP_HOST:-mailhog}
       SMTP_PORT: ${SMTP_PORT:-1025}
       MAIL_FROM: ${MAIL_FROM:-noreply@clowncode.local}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${WEB_PORT:-8080}}
     depends_on:
       db:
         condition: service_healthy
