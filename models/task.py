@@ -1,5 +1,6 @@
-from sqlalchemy import JSON, Column, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, Integer, String, Text, func
 from database import Base
+from models.task_search import task_search_vector
 
 
 class Task(Base):
@@ -15,3 +16,12 @@ class Task(Base):
     starter_code = Column(JSON)  # {python, javascript, java, cpp}
     test_cases = Column(JSON, nullable=False, default=list)
     created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+
+
+    created_at = Column(DateTime(timezone=True), default=func.now(), server_default=func.now())
+
+
+TASK_SEARCH_INDEX = Index(
+    "ix_tasks_full_text", task_search_vector(Task), postgresql_using="gin"
+).ddl_if(dialect="postgresql")
+Task.__table__.append_constraint(TASK_SEARCH_INDEX)
