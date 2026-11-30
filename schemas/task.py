@@ -1,6 +1,7 @@
+from datetime import date, datetime
 from typing import Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Difficulty = Literal["Easy", "Medium", "Hard"]
 
@@ -46,3 +47,44 @@ class TaskResponse(BaseModel):
         if value is None:
             return {} if info.field_name == "starter_code" else []
         return value
+
+
+class TaskSearchFilters(BaseModel):
+    q: str = Field(default="", max_length=200)
+    topic: Optional[str] = Field(default=None, max_length=30)
+    author_id: Optional[int] = Field(default=None, gt=0)
+    date_from: Optional[date] = None
+    date_to: Optional[date] = None
+    sort: Literal["relevance", "newest", "oldest", "title"] = "relevance"
+    skip: int = Field(default=0, ge=0)
+    limit: int = Field(default=20, ge=1, le=100)
+
+    @field_validator("q")
+    @classmethod
+    def normalize_search_phrase(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("Search phrase contains an invalid character")
+        return value.strip()
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("date_from must be on or before date_to")
+        return self
+
+
+class TaskSearchItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    description: str
+    difficulty: Optional[str]
+    topic: Optional[str]
+    created_by: Optional[int]
+    created_at: Optional[datetime]
+
+
+class TaskSearchResponse(BaseModel):
+    items: List[TaskSearchItem]
+    total: int

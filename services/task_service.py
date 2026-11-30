@@ -3,7 +3,7 @@ from typing import List, Optional
 from logging_config import logger
 from models.task import Task
 from repositories.interfaces import ITaskRepository
-from schemas.task import TaskCreate
+from schemas.task import TaskCreate, TaskSearchFilters
 from services.exceptions import TaskNotFoundError
 
 
@@ -29,6 +29,9 @@ class TaskService:
         if solved_by is not None: options['solved_by'] = solved_by
         if sort != 'id': options['sort'] = sort
         return self.repository.list(**options)
+
+    def search_tasks(self, filters: TaskSearchFilters) -> tuple[List[Task], int]:
+        return self.repository.search(**filters.model_dump())
 
     def get_task(self, task_id: int) -> Task:
         logger.debug(f"Fetching task id={task_id}")
