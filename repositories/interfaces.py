@@ -1,3 +1,4 @@
+from datetime import date
 from abc import ABC, abstractmethod
 from typing import List, Optional
 
@@ -60,6 +61,12 @@ class ITaskRepository(ABC):
         limit: int = 100,
     ) -> List[Task]:
         ...
+
+    def search(
+        self, *, q: str, topic: Optional[str], author_id: Optional[int],
+        date_from: Optional[date], date_to: Optional[date], sort: str, skip: int, limit: int,
+    ) -> tuple[List[Task], int]:
+        raise NotImplementedError
 
     @abstractmethod
     def add(self, task: Task) -> Task:

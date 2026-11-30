@@ -1,6 +1,9 @@
+from datetime import date
 from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from pydantic import ValidationError
 
 from dependencies import bearer_scheme, get_auth_service, get_task_service, require_role
 from services.auth_service import AuthService
@@ -8,7 +11,7 @@ from services.exceptions import InvalidTokenError
 from logging_config import logger
 from models.user import User
 from routers.errors import ERR_TASK_NOT_FOUND, ERR_UNAUTHORIZED, ERR_VALIDATION, TASK_NOT_FOUND
-from schemas.task import TaskCreate, TaskResponse
+from schemas.task import TaskCreate, TaskResponse, TaskSearchFilters, TaskSearchResponse
 from services.exceptions import TaskNotFoundError
 from services.task_service import TaskService
 
@@ -46,6 +49,30 @@ def list_tasks(
             raise HTTPException(status_code=401, detail='Invalid token') from exc
     return service.list_tasks(difficulty=difficulty, topic=topic, skip=skip, limit=limit,
                               search=search, solved_by=user_id, sort=sort)
+
+
+@router.get("/search", response_model=TaskSearchResponse, summary="Полнотекстовый поиск задач")
+def search_tasks(
+    q: str = Query("", max_length=200),
+    topic: Optional[str] = Query(None, max_length=30),
+    author_id: Optional[int] = Query(None, gt=0),
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    sort: Literal["relevance", "newest", "oldest", "title"] = "relevance",
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    service: TaskService = Depends(get_task_service),
+):
+    try:
+        filters = TaskSearchFilters(
+            q=q, topic=topic, author_id=author_id, date_from=date_from, date_to=date_to,
+            sort=sort, skip=skip, limit=limit,
+        )
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()[0]["msg"]) from exc
+
+    items, total = service.search_tasks(filters)
+    return {"items": items, "total": total}
 
 
 @router.get(

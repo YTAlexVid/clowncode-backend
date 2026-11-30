@@ -589,6 +589,99 @@ paths:
                 detail: Invalid or missing token
         '422':
           description: Ошибка валидации входных данных
+  /tasks/search:
+    get:
+      tags:
+      - tasks
+      summary: Полнотекстовый поиск задач
+      operationId: search_tasks_tasks_search_get
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+          default: ''
+          title: Q
+      - name: topic
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 30
+          - type: 'null'
+          title: Topic
+      - name: author_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0
+          - type: 'null'
+          title: Author Id
+      - name: date_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date From
+      - name: date_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Date To
+      - name: sort
+        in: query
+        required: false
+        schema:
+          enum:
+          - relevance
+          - newest
+          - oldest
+          - title
+          type: string
+          default: relevance
+          title: Sort
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskSearchResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /tasks/{task_id}:
     get:
       tags:
@@ -1525,6 +1618,63 @@ components:
       - title
       - description
       title: TaskResponse
+    TaskSearchItem:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        difficulty:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Difficulty
+        topic:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic
+        created_by:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Created By
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - id
+      - title
+      - description
+      - difficulty
+      - topic
+      - created_by
+      - created_at
+      title: TaskSearchItem
+    TaskSearchResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/TaskSearchItem'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: TaskSearchResponse
     TestResult:
       properties:
         name:
