@@ -407,6 +407,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /preferences/language:
+    get:
+      tags:
+      - preferences
+      summary: Прочитать язык интерфейса
+      operationId: get_language_preferences_language_get
+      parameters:
+      - name: lang
+        in: cookie
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lang
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguagePreference'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - preferences
+      summary: Сохранить язык интерфейса
+      operationId: save_language_preferences_language_put
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguagePreference'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguagePreference'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /tasks/:
     get:
       tags:
@@ -1161,6 +1213,19 @@ components:
       required:
       - test_cases
       title: JudgeCases
+    LanguagePreference:
+      properties:
+        language:
+          type: string
+          enum:
+          - en
+          - ru
+          - be
+          title: Language
+      type: object
+      required:
+      - language
+      title: LanguagePreference
     LoginRequest:
       properties:
         email:
@@ -1561,19 +1626,19 @@ components:
           title: Email
           examples:
           - alex@example.com
-        role:
-          type: string
-          title: Role
-          default: user
-        email_verified:
-          type: boolean
-          title: Email Verified
-          default: false
         avatar_url:
           anyOf:
           - type: string
           - type: 'null'
           title: Avatar Url
+        email_verified:
+          type: boolean
+          title: Email Verified
+          default: false
+        role:
+          type: string
+          title: Role
+          default: user
         created_at:
           type: string
           format: date-time

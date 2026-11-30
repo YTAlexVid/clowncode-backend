@@ -11,7 +11,7 @@ import logging_config  # noqa: F401 — инициализирует обраб�
 from database import Base, engine
 import models  # noqa: F401 — регистрирует все ORM-модели в Base.metadata
 from logging_config import logger
-from routers import auth, chat, client_logs, submissions, task_tests, tasks, users
+from routers import auth, chat, client_logs, preferences, submissions, task_tests, tasks, users
 from services.task_search_schema import upgrade_task_search_schema
 
 # Create tables
@@ -39,12 +39,12 @@ app = FastAPI(
 
 # CORS: клиент (Vite, порт 5173) может работать на другой машине.
 # Список источников задается переменной CORS_ORIGINS через запятую, по умолчанию "*".
-# Авторизация идет через заголовок Bearer (не cookie), поэтому credentials отключены.
+# Cookie настроек доступна для явно перечисленных источников.
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins,
-    allow_credentials=False,
+    allow_credentials="*" not in _origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -71,6 +71,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(preferences.router)
 app.include_router(tasks.router)
 app.include_router(task_tests.router)
 app.include_router(submissions.router)
