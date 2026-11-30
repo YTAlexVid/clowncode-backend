@@ -73,6 +73,15 @@ JWT передаётся в `Authorization: Bearer <token>`. При провер
 [`tests/test_task_services.py`](tests/test_task_services.py) и
 [`tests/test_integration_tasks.py`](tests/test_integration_tasks.py).
 
+### Язык интерфейса
+
+`GET /preferences/language` возвращает `{"language":"en"}`, если язык ещё не задан.
+`PUT /preferences/language` принимает `{"language":"ru"}` и сохраняет выбранный
+язык в cookie `lang` на год. Доступные коды: `en`, `ru`, `be`. В Docker клиент
+и API работают через один адрес. При запуске Vite на другом порту укажите точный
+адрес клиента, например `CORS_ORIGINS=http://localhost:3000`, и используйте
+одинаковое имя хоста для Vite и API.
+
 ## Разработка
 
 Запуск без Docker, тесты и обновление контракта API — в [`docs/local-development.md`](docs/local-development.md). Кратко:
