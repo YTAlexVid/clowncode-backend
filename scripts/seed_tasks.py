@@ -18,6 +18,7 @@ import models  # noqa: E402,F401 — регистрирует ORM-модели
 from logging_config import logger  # noqa: E402
 from models.task import Task  # noqa: E402
 from scripts.task_catalog import CATALOG  # noqa: E402
+from services.task_search_schema import upgrade_task_search_schema  # noqa: E402
 
 TASKS = CATALOG
 NEW_COLUMNS = ("topic VARCHAR(30)", "examples JSON", "constraints JSON", "starter_code JSON", "test_cases JSON NOT NULL DEFAULT '[]'")
@@ -37,6 +38,7 @@ def ensure_columns() -> None:
 def seed() -> int:
     Base.metadata.create_all(bind=engine)
     ensure_columns()
+    upgrade_task_search_schema(engine)
     added = 0
     with SessionLocal() as db:
         existing = {task.title: task for task in db.query(Task).all()}

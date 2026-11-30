@@ -12,9 +12,11 @@ from database import Base, engine
 import models  # noqa: F401 — регистрирует все ORM-модели в Base.metadata
 from logging_config import logger
 from routers import auth, chat, client_logs, submissions, task_tests, tasks, users
+from services.task_search_schema import upgrade_task_search_schema
 
 # Create tables
 Base.metadata.create_all(bind=engine)
+upgrade_task_search_schema(engine)
 
 TAGS_METADATA = [
     {"name": "auth", "description": "Регистрация, вход по email/паролю, JWT и текущий пользователь."},
