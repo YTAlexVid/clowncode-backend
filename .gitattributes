@@ -1,0 +1,2 @@
+/scripts/security-check.sh text eol=lf
+/scripts/zap-baseline.sh text eol=lf
