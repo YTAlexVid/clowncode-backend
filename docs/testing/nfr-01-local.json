@@ -1,0 +1,20 @@
+{
+  "workers": 50,
+  "target_ms": 500,
+  "results": [
+    {
+      "path": "/tasks/?limit=20",
+      "samples": 500,
+      "p50_ms": 309.26,
+      "p95_ms": 391.21,
+      "within_target": true
+    },
+    {
+      "path": "/submissions/me/stats",
+      "samples": 500,
+      "p50_ms": 344.29,
+      "p95_ms": 573.02,
+      "within_target": false
+    }
+  ]
+}
