@@ -21,7 +21,9 @@ services:
       - "127.0.0.1:${MAILHOG_UI_PORT:-8025}:8025"
 
   db:
-    image: postgres:15
+    image: clowncode-postgres:15
+    build:
+      context: ./postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: clowncode
