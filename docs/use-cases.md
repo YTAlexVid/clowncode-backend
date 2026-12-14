@@ -24,3 +24,7 @@
 ![Use Case Diagram](uml/usecase-diagram.png)
 
 Исходник диаграммы (draw.io): [`uml/usecase.xml`](uml/usecase.xml).
+
+## Мультиязычность
+
+[Требования, диаграмма и сценарий UC-LANG](requirements/language-preference.md).
