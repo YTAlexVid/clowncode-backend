@@ -30,6 +30,16 @@ docker compose up --build
 
 Остановить: `Ctrl+C`, затем `docker compose down`. Подробная инструкция и типичные проблемы — [`docs/deployment.md`](docs/deployment.md).
 
+Compose собирает [образ PostgreSQL](deploy/postgres/Dockerfile), [образ API](Dockerfile)
+и [образ клиента](https://github.com/YTAlexVid/clowncode-frontend/blob/main/Dockerfile).
+Данные БД лежат в томе `db-data`, аватары — в `media-data`. Для проверки повторного
+запуска выполните `docker compose down`, затем `docker compose up -d --wait`.
+Флаг `-v` удаляет данные обоих томов.
+
+После первого запуска загрузите примеры командой
+`docker compose exec backend python scripts/seed_tasks.py`.
+На Windows в CMD скопируйте настройки через `copy .env.example .env`.
+
 ## Структура репозитория
 
 | Папка | Содержимое |
