@@ -89,3 +89,7 @@
 ```bash
 pytest --collect-only -q | grep -c test_
 ```
+
+## Мультиязычность
+
+[Требования, диаграмма и сценарий UC-LANG](language-preference.md).
