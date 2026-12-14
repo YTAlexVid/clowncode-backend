@@ -1,0 +1,10 @@
+services:
+  access-tests:
+    profiles: [test]
+    image: ${BACKEND_IMAGE:-clowncode-backend:local}
+    environment:
+      DATABASE_URL: sqlite:////tmp/access-check.sqlite3
+      JUDGE_MODE: placeholder
+    volumes:
+      - ../tests:/app/tests:ro
+    command: ["python", "-m", "pytest", "-q", "tests/test_access_matrix.py"]

@@ -1,0 +1,4 @@
+# Reviewed truncated JWT placeholders in documentation.
+4bf741996e42530685a67e0fdbced6bd61555172:scripts/export_openapi.py:generic-api-key:64
+4bf741996e42530685a67e0fdbced6bd61555172:api/openapi.yaml:generic-api-key:73
+cb2f4a8c70c7c75c690be92fbc31f0f648660f9b:docs/API_DESCRIPTION.md:generic-api-key:157
